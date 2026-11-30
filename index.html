@@ -315,7 +315,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 </div>
 <div id="modale" hidden></div>
 <div id="toasts" aria-live="polite"></div>
-<script>window.BALMON_VERSION = "2026-11-30T20:16";</script>
+<script>window.BALMON_VERSION = "2026-11-30T20:31";</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
@@ -1728,10 +1728,10 @@ A.formDemande = d => {
 // ================= Espace client =================
 VUES['espace-client'] = ['Espace client', function () {
   const p = ui.client && proprio(ui.client), liste = tri(proprietairesSeuls(), x => min(x.nom)), listeP = tri(pensionnaires(), x => min(x.nom));
-  const limite = `<div class="bandeau info"><span><b>Utilisation sur place.</b> Cet espace fonctionne depuis un appareil de l'écurie ou d'un membre de votre organisation Claude. Les propriétaires ne peuvent pas encore s'y connecter avec leur propre compte.</span></div>`;
+  const limite = `<div class="bandeau info"><span><b>Aperçu.</b> ${NUAGE ? "Cet espace s'ouvre avec un compte de l'écurie : c'est ce que verra le client." : "Cet espace fonctionne depuis un appareil de l'écurie ou d'un membre de votre organisation Claude."} Les clients ne peuvent pas encore s'y connecter avec leur propre compte.</span></div>`;
   if (!p) {
     ui.client = null;
-    return entete('Espace client', 'Ce que voit un propriétaire sur son téléphone : ses réservations, les cours collectifs, les soins de ses chevaux et ses factures.') + limite +
+    return entete('Espace client', 'Ce que voit un propriétaire ou un pensionnaire sur son téléphone : ses réservations, les cours collectifs, les soins de ses chevaux et ses factures.') + limite +
       `<section class="carte"><h2>Qui êtes-vous ?</h2>${liste.length ? `<h3>Propriétaires</h3><div class="actions">${liste.map(x => btn(x.nom, 'choisirClient', `data-id="${esc(x.id)}"`)).join('')}</div>` : '<p class="vide">Aucun propriétaire enregistré.</p>'}${listeP.length ? `<h3>Pensionnaires</h3><div class="actions">${listeP.map(x => btn(x.nom, 'choisirClient', `data-id="${esc(x.id)}"`)).join('')}</div>` : ''}</section>`;
   }
   const chx = chevauxDe(p.id), ids = new Set(chx.map(c => c.id)), a = auj(), cl = `data-client="${esc(p.id)}"`, o = ui.ongletClient;
