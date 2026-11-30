@@ -315,7 +315,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 </div>
 <div id="modale" hidden></div>
 <div id="toasts" aria-live="polite"></div>
-<script>window.BALMON_VERSION = "2026-11-30T20:50";</script>
+<script>window.BALMON_VERSION = "2026-11-30T21:01";</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
@@ -418,13 +418,13 @@ fieldset.champ{border:0;padding:0;margin:0}
   function poser(html) {
     if (!ecran) {
       ecran = document.createElement('div'); ecran.id = 'connexion';
-      ecran.setAttribute('style', 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:#183d2c;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#16241c;overflow:auto');
+      ecran.setAttribute('style', 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:#183d2c;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#16241c;overflow:auto;color-scheme:light'); // carte claire, même si le téléphone est en mode sombre
       document.body.appendChild(ecran);
     }
     ecran.innerHTML = '<div style="background:#fff;border-radius:14px;padding:26px 24px;width:100%;max-width:400px;box-shadow:0 10px 40px rgba(0,0,0,.3)"><h1 style="font-size:22px;margin:0 0 4px">' + h(REGL.nom || 'Écurie de Balmon') + '</h1>' + html + '</div>';
   }
   function retirerEcran() { if (ecran) { ecran.remove(); ecran = null; } }
-  var CH = 'display:block;width:100%;box-sizing:border-box;margin:4px 0 12px;padding:10px 12px;border:1px solid #b9c5bb;border-radius:8px;font:inherit', BT = 'display:block;width:100%;padding:11px;border:0;border-radius:8px;background:#1e4a36;color:#fff;font:inherit;font-weight:600;cursor:pointer', LI = 'background:none;border:0;padding:0;color:#1e4a36;text-decoration:underline;font:inherit;cursor:pointer';
+  var CH = 'display:block;width:100%;box-sizing:border-box;margin:4px 0 12px;padding:10px 12px;border:1px solid #b9c5bb;border-radius:8px;font:inherit;background:#fff;color:#16241c;-webkit-text-fill-color:#16241c', BT = 'display:block;width:100%;padding:11px;border:0;border-radius:8px;background:#1e4a36;color:#fff;font:inherit;font-weight:600;cursor:pointer', LI = 'background:none;border:0;padding:0;color:#1e4a36;text-decoration:underline;font:inherit;cursor:pointer';
   function formulaire(creer, message, mail) {
     poser('<p style="margin:0 0 16px;color:#56685d">' + (creer ? 'Créez votre compte avec votre adresse e-mail. L’écurie l’autorisera ensuite.' : 'Connectez-vous pour ouvrir l’application de l’écurie.') + '</p>' +
       '<form id="cxForm"><label for="cxMail">Adresse e-mail</label><input id="cxMail" type="email" autocomplete="username" required style="' + CH + '" value="' + h(mail || '') + '">' +
