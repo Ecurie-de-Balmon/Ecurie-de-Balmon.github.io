@@ -315,7 +315,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 </div>
 <div id="modale" hidden></div>
 <div id="toasts" aria-live="polite"></div>
-<script>window.BALMON_VERSION = "2026-11-30T20:01";</script>
+<script>window.BALMON_VERSION = "2026-11-30T20:16";</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
@@ -910,7 +910,7 @@ const COLS = ['chevaux', 'proprietaires', 'factures', 'soins', 'agenda', 'consos
 const S = { pret: false, lent: false, config: null, plan: null, corbeille: [], recu: {}, lecture: false };
 COLS.forEach(c => { S[c] = []; });
 const ui = {
-  vue: 'tableau-de-bord', cheval: null, proprio: null, qChevaux: '', fPension: '', fStatut: 'presents', qProprios: '', qPens: '',
+  vue: 'tableau-de-bord', cheval: null, proprio: null, qChevaux: '', fPension: '', fStatut: 'presents', qProprios: '', qPens: '', sellerie: '',
   periode: auj().slice(0, 7), fFact: 'toutes', ongletSoins: 'echeances', fSoin: '', semaine: lundi(auj()), ongletReg: 'mouvements',
   jour: auj(), jourClient: auj(), client: null, ongletClient: 'reserver', modeClient: false,
   menus: {}, dernier: {}, planEdition: false, planNiveau: null, planVue: {}, calques: { limites: true, parcelles: false, zones: true, camera: true, eau: true, reseau: true, securite: true }
@@ -1111,7 +1111,7 @@ function projetFactures(periode) {
   const debut = periode + '-01', fin = periode + '-' + pad(nbJ), lots = {};
   const fait = id => S.factures.some(f => f.proprietaireId === id && f.periode === periode && f.type === 'pension');
   const lot = id => lots[id] || (lots[id] = { lignes: [], consoIds: [] });
-  // Pension et forfaits de chaque cheval : au propriétaire, moins la part des frais de ses pensionnaires, facturée à chacun d'eux
+  // Pension et forfaits de chaque cheval : au propriétaire (un éventuel partage des frais avec un pensionnaire se règle entre eux)
   S.chevaux.forEach(c => {
     const p = proprio(c.proprietaireId); if (!p || estPens(p)) return;
     const pe = pension(c.pensionId); if (!pe) return;
@@ -1122,13 +1122,7 @@ function projetFactures(periode) {
     const j = ecart(d1, d2) + 1; if (j <= 0) return;
     const partiel = j < nbJ, base = [{ libelle: `${pe.nom} – ${c.nom} (${fMois(periode)}${partiel ? `, du ${d1.slice(8)} au ${d2.slice(8)} : ${j}/${nbJ} jours` : ''})`, qte: 1, pu: partiel ? arr2(pe.tarif * j / nbJ) : +pe.tarif, tva: +pe.tva || 0, chevalId: c.id }];
     if (c.statut !== 'parti') (c.forfaits || []).forEach(id => { const pr = prestation(id); if (pr) base.push({ libelle: `${pr.nom} – ${c.nom} (${fMois(periode)})`, qte: 1, pu: +pr.prix, tva: +pr.tva || 0, chevalId: c.id }); });
-    // Si le propriétaire a déjà sa facture du mois, ses pensionnaires ne sont pas facturés pour ce cheval : le cheval serait facturé deux fois.
-    const parts = fait(p.id) ? [] : pensDuCheval(c.id, d1, d2).filter(x => +x.m.part > 0 && !fait(x.p.id));
-    base.forEach(l => {
-      let reste = l.pu;
-      parts.forEach(x => { const pu = arr2(l.pu * x.m.part / 100); reste = arr2(reste - pu); if (pu) lot(x.p.id).lignes.push(Object.assign({}, l, { libelle: `Part de frais ${fPart(x.m.part)} : ${l.libelle}`, pu })); });
-      if (!fait(p.id) && (reste || !parts.length)) lot(p.id).lignes.push(parts.length ? Object.assign({}, l, { libelle: `${l.libelle}, part propriétaire ${fPart(100 - somme(parts, x => +x.m.part))}`, pu: reste }) : l);
-    });
+    if (!fait(p.id)) base.forEach(l => lot(p.id).lignes.push(l));
   });
   // Prestations en attente : au cavalier qui les a prises (cours d'un pensionnaire), sinon au propriétaire du cheval
   S.consos.filter(k => !k.factureId && k.date <= fin).forEach(k => {
@@ -1164,7 +1158,7 @@ const VUES = {};
 const MENUS = [
   { id: 'accueil', nom: 'Accueil', ic: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', vues: ['tableau-de-bord', 'planning'] },
   { id: 'chevaux', nom: 'Chevaux', ic: '<path d="M8 3H5.5v9.5a6.5 6.5 0 0 0 13 0V3H16v9.5a4 4 0 0 1-8 0z"/>', vues: ['chevaux', 'soins', 'demandes', 'hebergement', 'registre'] },
-  { id: 'clients', nom: 'Clients', ic: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.3c2.1.8 3.5 2.9 3.5 5.7"/>', vues: ['proprietaires', 'pensionnaires', 'reservations', 'cours', 'espace-client'] },
+  { id: 'clients', nom: 'Clients', ic: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.3c2.1.8 3.5 2.9 3.5 5.7"/>', vues: ['proprietaires', 'pensionnaires', 'selleries', 'reservations', 'cours', 'espace-client'] },
   { id: 'site', nom: 'Le site', ic: '<path d="M12 21s7-6.1 7-11.5a7 7 0 0 0-14 0C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', vues: ['plan', 'cameras', 'energie', 'stocks'] },
   { id: 'gestion', nom: 'Gestion', ic: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>', vues: ['facturation', 'tarifs', 'finances'] },
   { id: 'reglages', nom: 'Réglages', ic: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>', vues: ['reglages'] }
@@ -1417,7 +1411,7 @@ VUES.proprietaires = ['Propriétaires', function () {
   return entete('Propriétaires', `${proprietairesSeuls().length} propriétaires. Chaque propriétaire reçoit une facture par mois pour l'ensemble de ses chevaux.`, btn('Nouveau propriétaire', 'formProprio', '', 'primaire')) +
     `<section class="carte"><div class="filtres"><input type="search" id="q_proprios" data-f="qProprios" placeholder="Nom, ville, e-mail" value="${esc(ui.qProprios)}" aria-label="Rechercher un propriétaire"></div>
     <div class="defile"><table><thead><tr><th>Nom</th><th>Téléphone</th><th>E-mail</th><th>Chevaux</th><th>Sellerie</th><th class="d">Reste dû</th></tr></thead><tbody>
-    ${l.map(p => { const ch = S.chevaux.filter(c => c.proprietaireId === p.id && c.statut !== 'parti'), s = soldeProprio(p.id); return `<tr data-a="ouvrirProprio" data-id="${esc(p.id)}" tabindex="0"><td><b>${esc(p.nom)}</b>${p.exemple ? ' ' + pill('Exemple', 'or') : ''}</td><td class="num">${esc(p.tel) || '<span class="doux">—</span>'}</td><td>${esc(p.email) || '<span class="doux">—</span>'}</td><td>${ch.map(c => esc(c.nom)).join(', ') || '<span class="doux">Aucun</span>'}</td><td class="num">${p.codeSellerie ? `<b>${esc(p.codeSellerie)}</b>${p.sellerie ? ` <span class="doux petit">${esc(p.sellerie)}</span>` : ''}` : '<span class="doux">—</span>'}</td><td class="d num">${s > 0 ? `<b>${eur(s)}</b>` : '<span class="doux">0 €</span>'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="vide">Aucun propriétaire. Ajoutez le premier avec le bouton ci-dessus.</td></tr>'}
+    ${l.map(p => { const ch = S.chevaux.filter(c => c.proprietaireId === p.id && c.statut !== 'parti'), s = soldeProprio(p.id); return `<tr data-a="ouvrirProprio" data-id="${esc(p.id)}" tabindex="0"><td><b>${esc(p.nom)}</b>${p.exemple ? ' ' + pill('Exemple', 'or') : ''}</td><td class="num">${esc(p.tel) || '<span class="doux">—</span>'}</td><td>${esc(p.email) || '<span class="doux">—</span>'}</td><td>${ch.map(c => esc(c.nom)).join(', ') || '<span class="doux">Aucun</span>'}</td><td>${celluleSellerie(p)}</td><td class="d num">${s > 0 ? `<b>${eur(s)}</b>` : '<span class="doux">0 €</span>'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="vide">Aucun propriétaire. Ajoutez le premier avec le bouton ci-dessus.</td></tr>'}
     </tbody></table></div></section>`;
 }];
 function ficheProprio(p) {
@@ -2048,6 +2042,7 @@ A.planInfo = d => {
     const lg = z.logementId && logement(z.logementId), inst = z.installationId && installation(z.installationId); let html = `<p>${pill((TYPES_ZONE[z.type] || TYPES_ZONE.autre)[0])}${p.echelle ? ` <span class="doux num">${z.pts ? (z.dim ? `${esc(z.dim)} · ` : '') + 'surface ' + fSurface(aireZone(z, p)) : `environ ${fNb(z.w * p.echelle, z.w * p.echelle < 10 ? 1 : 0)} m × ${fNb(z.h * p.echelle, z.h * p.echelle < 10 ? 1 : 0)} m`}</span>` : ''}</p>`, pied = '';
     if (lg) { const occ = pres.filter(c => c.logementId === lg.id); html += occ.length ? `<ul class="liste">${occ.map(c => `<li><div><button type="button" class="lien" data-a="ouvrirCheval" data-id="${esc(c.id)}">${esc(c.nom)}</button> · ${esc(nomProprio(c.proprietaireId))}${dehors(c) ? ' · ' + esc(dehors(c).nom) : ''}</div>${pill((pension(c.pensionId) || { nom: 'Pension à choisir' }).nom, 'info')}</li>`).join('')}</ul>` : '<p class="vide">Libre.</p>'; pied = btn(occ.length ? 'Modifier' : 'Affecter un cheval', 'affecterBox', `data-id="${esc(lg.id)}"`) + btn('Hébergement', 'nav', 'data-v="hebergement"'); }
     if (lg && lieDe(lg)) html += `<p class="petit">Ce box donne sur <b>${esc(lieDe(lg).nom)}</b> : son cheval y est placé d'office.</p>`;
+    if (/^sellerie(\s|$)/.test(sansAccent(z.nom)) && z.type !== 'batiment') { const h = clientsSellerieZone(z.nom); html += h.html; pied = h.pied + pied; }
     if (!lg && niveau() === 'domaine') { const h = hebergementZone(z); if (h) { html += h.html; pied = h.pied; } }
     if (inst) { const rs = tri(S.reservations.filter(x => x.installationId === inst.id && x.date === auj()), x => x.debut), co = S.cours.filter(x => x.installationId === inst.id && x.date === auj()); html += `<p><b>Aujourd'hui :</b> ${rs.length} réservation${rs.length > 1 ? 's' : ''}${co.length ? `, ${co.length} cours` : ''}.</p>${rs.length ? `<ul class="liste">${rs.map(x => `<li><div class="num">${x.debut} à ${x.fin} · ${esc(nomCheval(x.chevalId))}</div></li>`).join('')}</ul>` : ''}`; pied = btn("Écran d'entrée", 'ecranOuvrir', `data-id="${esc(inst.id)}"`) + btn('Réservations', 'nav', 'data-v="reservations"'); }
     if (aEau(z)) { const e = eauZone(z); html += e.html; pied = e.pied + pied; }
@@ -2716,11 +2711,12 @@ function hebergementZone(z) {
 }
 
 // ================= Code d'accès à la sellerie =================
-const selleries = () => tri((planBrut().zones || []).filter(z => z.type !== 'batiment' && /^sellerie(\s|$)/.test(sansAccent(z.nom))), z => ordreNom(z.nom)).map(z => z.nom);
+const SELLERIES_BASE = ['Sellerie 1', 'Sellerie 2'];
+const selleries = () => { const l = SELLERIES_BASE.slice(); (planBrut().zones || []).filter(z => z.type !== 'batiment' && /^sellerie(\s|$)/.test(sansAccent(z.nom))).forEach(z => { if (!l.some(n => sansAccent(n) === sansAccent(z.nom))) l.push(z.nom); }); return tri(l, ordreNom); };
 const texteSellerie = p => p && p.codeSellerie ? [p.sellerie, 'code ' + p.codeSellerie].filter(Boolean).join(', ') : '';
 const champsSellerie = p => {
-  const s = selleries(), l = [{ n: 'codeSellerie', label: "Code d'accès à la sellerie", val: p.codeSellerie, aide: 'Le code remis à ce propriétaire. Il le retrouve dans son espace client.' }];
-  if (s.length || p.sellerie) l.push({ n: 'sellerie', label: 'Sellerie', type: 'select', val: p.sellerie || '', options: [['', '— non précisée —']].concat(Array.from(new Set(s.concat(p.sellerie || []))).map(n => [n, n])) });
+  const s = selleries(), l = [{ n: 'codeSellerie', label: "Code d'accès à la sellerie", val: p.codeSellerie, aide: 'Le code remis à ce client. Il le retrouve dans son espace client.' }];
+  l.push({ n: 'sellerie', label: 'Sellerie', type: 'select', val: p.sellerie || '', options: [['', '— non affecté —']].concat(Array.from(new Set(s.concat(p.sellerie || []))).map(n => [n, n])) });
   return l;
 };
 const memeCode = p => p.codeSellerie ? S.proprietaires.filter(q => q.id !== p.id && q.codeSellerie === p.codeSellerie && (q.sellerie || '') === (p.sellerie || '')) : [];
@@ -2876,7 +2872,7 @@ function carteSauvegarde() {
 // ================= Pensionnaires =================
 // Un pensionnaire monte le cheval d'un propriétaire contre une contrepartie. Il est enregistré avec les clients (collection « proprietaires »,
 // categorie « pensionnaire ») : il a donc ses coordonnées, son code de sellerie, son espace client, ses factures et le lien de l'application.
-// Pour chaque cheval monté : jours, dates, contrepartie (réglée au propriétaire, pour information) et part des frais du cheval que l'écurie lui facture.
+// Pour chaque cheval monté : jours, dates et contrepartie (réglée au propriétaire, pour information). Un partage des frais se règle entre eux : l'écurie ne facture que les cours au pensionnaire.
 const estPens = p => !!p && p.categorie === 'pensionnaire';
 const proprietairesSeuls = () => S.proprietaires.filter(p => !estPens(p));
 const pensionnaires = () => S.proprietaires.filter(estPens);
@@ -2884,27 +2880,25 @@ const monteActif = (m, d1, d2) => (!m.depuis || m.depuis <= (d2 || auj())) && (!
 const montes = (p, tous) => (p.montes || []).filter(m => tous || monteActif(m));
 const pensDuCheval = (chevalId, d1, d2) => pensionnaires().reduce((l, p) => l.concat((p.montes || []).filter(m => m.chevalId === chevalId && monteActif(m, d1, d2)).map(m => ({ p, m }))), []);
 const accesCheval = (clientId, c) => !!c && (c.proprietaireId === clientId || pensDuCheval(c.id).some(x => x.p.id === clientId));
-const fraisMensuels = c => { if (!c) return 0; const pe = pension(c.pensionId); return (pe ? +pe.tarif || 0 : 0) + somme(c.forfaits || [], id => +(prestation(id) || {}).prix || 0); };
-const fPart = n => fNb(+n || 0, (+n || 0) % 1 ? 1 : 0) + ' %';
 function texteMonte(m, avecCheval) {
   const c = cheval(m.chevalId);
-  return [avecCheval ? (c ? c.nom : 'Cheval supprimé') + (c && proprio(c.proprietaireId) ? ` (${nomProprio(c.proprietaireId)})` : '') : '', m.jours, +m.contrepartie ? eur0(m.contrepartie) + ' par mois au propriétaire' : '', +m.part ? fPart(m.part) + ' des frais' : ''].filter(Boolean).join(' · ');
+  return [avecCheval ? (c ? c.nom : 'Cheval supprimé') + (c && proprio(c.proprietaireId) ? ` (${nomProprio(c.proprietaireId)})` : '') : '', m.jours, +m.contrepartie ? eur0(m.contrepartie) + ' par mois au propriétaire' : ''].filter(Boolean).join(' · ');
 }
 
 VUES.pensionnaires = ['Pensionnaires', function () {
   if (ui.proprio && estPens(proprio(ui.proprio))) return fichePens(proprio(ui.proprio));
   ui.proprio = null;
   const q = min(ui.qPens), tous = pensionnaires(), l = tri(tous.filter(p => !q || min(p.nom + ' ' + (p.email || '') + ' ' + montes(p, true).map(m => nomCheval(m.chevalId)).join(' ')).includes(q)), p => min(p.nom));
-  return entete('Pensionnaires', `${tous.length} pensionnaire${tous.length > 1 ? 's' : ''}. Ils montent le cheval d'un propriétaire contre une contrepartie, peuvent partager ses frais et prendre des cours : l'écurie leur facture leur part des frais et leurs cours.`, btn('Nouveau pensionnaire', 'formPens', '', 'primaire')) +
+  return entete('Pensionnaires', `${tous.length} pensionnaire${tous.length > 1 ? 's' : ''}. Ils montent le cheval d'un propriétaire contre une contrepartie et peuvent prendre des cours, qui leur sont facturés.`, btn('Nouveau pensionnaire', 'formPens', '', 'primaire')) +
     `<section class="carte"><div class="filtres"><input type="search" id="q_pens" data-f="qPens" placeholder="Nom, e-mail, cheval" value="${esc(ui.qPens)}" aria-label="Rechercher un pensionnaire"></div>
-    <div class="defile"><table><thead><tr><th>Nom</th><th>Téléphone</th><th>Cheval monté</th><th>Jours</th><th class="d">Contrepartie</th><th class="d">Part des frais</th><th>Sellerie</th><th class="d">Reste dû</th></tr></thead><tbody>
+    <div class="defile"><table><thead><tr><th>Nom</th><th>Téléphone</th><th>Cheval monté</th><th>Jours</th><th class="d">Contrepartie</th><th>Sellerie</th><th class="d">Reste dû</th></tr></thead><tbody>
     ${l.map(p => {
       const ms = montes(p), s = soldeProprio(p.id), col = f => ms.length ? ms.map(f).join('<br>') : '<span class="doux">—</span>';
       return `<tr data-a="ouvrirProprio" data-id="${esc(p.id)}" tabindex="0"><td><b>${esc(p.nom)}</b></td><td class="num">${esc(p.tel) || '<span class="doux">—</span>'}</td>
         <td>${ms.length ? ms.map(m => `${esc(nomCheval(m.chevalId))} <span class="doux petit">${esc(nomProprio((cheval(m.chevalId) || {}).proprietaireId))}</span>`).join('<br>') : pill(montes(p, true).length ? 'Plus de cheval en cours' : 'Aucun cheval', 'warn')}</td>
-        <td>${col(m => esc(m.jours) || '<span class="doux">—</span>')}</td><td class="d num">${col(m => +m.contrepartie ? eur0(m.contrepartie) : '<span class="doux">—</span>')}</td><td class="d num">${col(m => +m.part ? fPart(m.part) : '<span class="doux">aucune</span>')}</td>
-        <td class="num">${p.codeSellerie ? `<b>${esc(p.codeSellerie)}</b>` : '<span class="doux">—</span>'}</td><td class="d num">${s > 0 ? `<b>${eur(s)}</b>` : '<span class="doux">0 €</span>'}</td></tr>`;
-    }).join('') || '<tr><td colspan="8" class="vide">Aucun pensionnaire. Ajoutez le premier avec le bouton ci-dessus.</td></tr>'}
+        <td>${col(m => esc(m.jours) || '<span class="doux">—</span>')}</td><td class="d num">${col(m => +m.contrepartie ? eur0(m.contrepartie) : '<span class="doux">—</span>')}</td>
+        <td>${celluleSellerie(p)}</td><td class="d num">${s > 0 ? `<b>${eur(s)}</b>` : '<span class="doux">0 €</span>'}</td></tr>`;
+    }).join('') || '<tr><td colspan="7" class="vide">Aucun pensionnaire. Ajoutez le premier avec le bouton ci-dessus.</td></tr>'}
     </tbody></table></div></section>`;
 }];
 function fichePens(p) {
@@ -2912,17 +2906,17 @@ function fichePens(p) {
   const cours = tri(S.cours.filter(k => k.date >= a && (k.inscrits || []).some(i => i.clientId === p.id)), k => k.date + k.debut);
   const dd = (t, v) => `<dt>${t}</dt><dd>${v ? esc(v) : '<span class="doux">—</span>'}</dd>`;
   const ligneMonte = (m, i) => {
-    const c = cheval(m.chevalId), actif = monteActif(m), f = fraisMensuels(c);
+    const c = cheval(m.chevalId), actif = monteActif(m);
     return `<li><div><b>${c ? `<button type="button" class="lien" data-a="ouvrirCheval" data-id="${esc(c.id)}">${esc(c.nom)}</button>` : 'Cheval supprimé'}</b>${c && proprio(c.proprietaireId) ? ` · propriétaire : ${esc(nomProprio(c.proprietaireId))}` : ''} ${actif ? '' : pill(m.depuis > a ? 'À partir du ' + fDate(m.depuis) : 'Terminé')}
       <div class="doux petit">${esc([m.jours, m.depuis ? 'depuis le ' + fDate(m.depuis) : '', m.jusquA ? "jusqu'au " + fDate(m.jusquA) : ''].filter(Boolean).join(' · ')) || 'Jours à préciser'}</div>
-      <div class="petit">Contrepartie : ${+m.contrepartie ? `<b>${eur0(m.contrepartie)}</b> par mois, réglée au propriétaire` : '<span class="doux">aucune indiquée</span>'} · Frais du cheval : ${+m.part ? `<b>${fPart(m.part)}</b> facturés par l'écurie${f ? `, soit environ ${eur0(f * m.part / 100)} par mois` : ''}` : '<span class="doux">pas de partage</span>'}</div></div>
+      <div class="petit">Contrepartie : ${+m.contrepartie ? `<b>${eur0(m.contrepartie)}</b> par mois, réglée au propriétaire` : '<span class="doux">aucune indiquée</span>'}</div></div>
       ${btn('Modifier', 'formMonte', `data-id="${id}" data-i="${i}"`, 'mini')}</li>`;
   };
   return `<div><button type="button" class="lien" data-a="fermerFiche">← Tous les pensionnaires</button></div>` +
     entete(p.nom, pill('Pensionnaire', 'info') + ' ' + (s > 0 ? pill('Reste dû ' + eur(s), 'warn') : pill('À jour de ses règlements', 'ok')), btn("Lien de l'application", 'lienAppli', `data-id="${id}"`) + btn('Modifier', 'formPens', `data-id="${id}"`)) +
     `<div class="deux"><section class="carte"><h2>Coordonnées</h2><dl class="fiche">${dd('Adresse', [p.adresse, [p.cp, p.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${dd('Téléphone', p.tel)}${dd('E-mail', p.email)}${dd("Contact d'urgence", p.urgence)}${dd('Règlement habituel', p.reglement)}<dt>Code sellerie</dt><dd>${p.codeSellerie ? `<b class="num code">${esc(p.codeSellerie)}</b>${p.sellerie ? ' · ' + esc(p.sellerie) : ''}` : `<button type="button" class="lien" data-a="formPens" data-id="${id}">À attribuer</button>`}</dd>${dd('Application mobile', urlAppli() ? etatLienAppli(p) : "Adresse de l'application pas encore renseignée")}${dd('Notes', p.notes)}</dl></section>
     <section class="carte"><header><h2>Chevaux montés</h2>${btn('Ajouter un cheval', 'formMonte', `data-id="${id}"`, 'mini')}</header>${(p.montes || []).length ? `<ul class="liste">${(p.montes || []).map(ligneMonte).join('')}</ul>` : '<p class="vide">Aucun cheval. Ajoutez celui qu\'il monte.</p>'}
-    <p class="petit doux">La contrepartie est réglée directement au propriétaire : elle est notée pour information et n'est pas facturée par l'écurie. La part des frais est retirée de la facture du propriétaire et facturée au pensionnaire.</p></section></div>
+    <p class="petit doux">La contrepartie, et un éventuel partage des frais, se règlent directement entre le propriétaire et le pensionnaire : l'écurie ne les facture pas. Seuls les cours du pensionnaire lui sont facturés.</p></section></div>
     <section class="carte"><h2>Cours à venir</h2>${cours.length ? `<ul class="liste">${cours.map(k => `<li><div><b>${esc(k.titre)}</b> · <span style="text-transform:capitalize">${ligneCours(k)}</span> · ${esc(nomCheval(k.inscrits.find(i => i.clientId === p.id).chevalId))}</div>${btn('Voir', 'voirCours', `data-id="${esc(k.id)}"`, 'mini')}</li>`).join('')}</ul>` : '<p class="vide">Aucun cours à venir. On l\'inscrit depuis la page Cours collectifs ou depuis son espace client.</p>'}</section>
     <section class="carte"><h2>Factures</h2>${fa.length ? tableFactures(fa.map(f => ({ f, t: totaux(f) })), true) : '<p class="vide">Aucune facture pour ce pensionnaire.</p>'}</section>`;
 }
@@ -2930,18 +2924,14 @@ const champsMonte = (m, sauf) => {
   const chx = tri(presents().filter(c => c.id === m.chevalId || !sauf.has(c.id)), c => min(c.nom));
   return [{ n: 'chevalId', label: 'Cheval monté', type: 'select', req: true, val: m.chevalId || '', plein: true, options: [['', '— choisir —']].concat(chx.map(c => [c.id, `${c.nom}${proprio(c.proprietaireId) ? ' · ' + nomProprio(c.proprietaireId) : ''}`])) },
     { n: 'jours', label: 'Jours de monte', val: m.jours, aide: 'Par exemple : mardi, jeudi et samedi' }, { n: 'contrepartie', label: 'Contrepartie (€ par mois)', type: 'number', val: m.contrepartie, aide: 'Réglée au propriétaire. Pour information.' },
-    { n: 'part', label: 'Part des frais du cheval (%)', type: 'number', val: m.part || 0, aide: "Pourcentage de la pension et des forfaits du cheval que l'écurie facture au pensionnaire. 0 : pas de partage." },
     { n: 'depuis', label: 'Depuis le', type: 'date', val: m.depuis || auj() }, { n: 'jusquA', label: "Jusqu'au (facultatif)", type: 'date', val: m.jusquA }];
 };
 function verifierMonte(p, v, index) {
   if (!cheval(v.chevalId)) throw new Error('Choisissez le cheval monté.');
-  v.part = Math.round((+v.part || 0) * 10) / 10; v.contrepartie = arr2(+v.contrepartie || 0);
-  if (v.part < 0 || v.part > 100) throw new Error('La part des frais est un pourcentage entre 0 et 100.');
+  v.contrepartie = arr2(+v.contrepartie || 0);
   if (v.contrepartie < 0) throw new Error('La contrepartie ne peut pas être négative.');
   if (v.jusquA && v.depuis && v.jusquA < v.depuis) throw new Error('La date de fin est avant la date de début.');
-  const autres = pensDuCheval(v.chevalId, v.depuis, v.jusquA || '9999').filter(x => !(x.p.id === p.id && (p.montes || []).indexOf(x.m) === index)), total = somme(autres, x => +x.m.part || 0) + v.part;
-  if (total > 100) throw new Error(`Les parts des pensionnaires de ${nomCheval(v.chevalId)} dépasseraient 100 % (${fPart(total)}) : ${autres.filter(x => +x.m.part).map(x => `${x.p.nom} ${fPart(x.m.part)}`).join(', ')}.`);
-  return { chevalId: v.chevalId, jours: v.jours || '', contrepartie: v.contrepartie, part: v.part, depuis: v.depuis || '', jusquA: v.jusquA || '' };
+  return { chevalId: v.chevalId, jours: v.jours || '', contrepartie: v.contrepartie, depuis: v.depuis || '', jusquA: v.jusquA || '' };
 }
 A.formPens = d => {
   const ex = d.id ? proprio(d.id) : null, p = ex || { categorie: 'pensionnaire' };
@@ -2982,6 +2972,42 @@ function pensHTML(c) {
 // Cours : un cheval peut être monté par son propriétaire ou par l'un de ses pensionnaires
 const cavaliersDu = c => [{ id: c.proprietaireId || '', nom: proprio(c.proprietaireId) ? nomProprio(c.proprietaireId) : 'propriétaire' }].concat(pensDuCheval(c.id).map(x => ({ id: x.p.id, nom: x.p.nom, pens: true })));
 const cavalierInscrit = i => i.clientId && proprio(i.clientId) ? nomProprio(i.clientId) : nomProprio((cheval(i.chevalId) || {}).proprietaireId);
+
+// ================= Selleries : quels clients dans quelle sellerie =================
+const memeSellerie = (a, b) => sansAccent(a || '') === sansAccent(b || '');
+const clientsSellerie = n => S.proprietaires.filter(p => n ? memeSellerie(p.sellerie, n) : !p.sellerie);
+const celluleSellerie = p => p.sellerie || p.codeSellerie ? `${p.sellerie ? esc(p.sellerie) : '<span class="doux">Sellerie ?</span>'}${p.codeSellerie ? ` · <b class="num">${esc(p.codeSellerie)}</b>` : ''}` : '<span class="doux">—</span>';
+const chevauxClient = p => estPens(p) ? montes(p).map(m => cheval(m.chevalId)).filter(Boolean) : S.chevaux.filter(c => c.proprietaireId === p.id && c.statut !== 'parti');
+VUES.selleries = ['Selleries', function () {
+  const l = selleries(); if (ui.sellerie !== 'aucune' && !l.some(n => memeSellerie(n, ui.sellerie))) ui.sellerie = l[0];
+  const cur = ui.sellerie, gens = tri(clientsSellerie(cur === 'aucune' ? '' : cur), p => (estPens(p) ? '1' : '0') + min(p.nom)), sans = clientsSellerie('').length;
+  const onglet = (v, t, n) => `<button type="button" role="tab" aria-selected="${memeSellerie(cur, v)}" data-a="choisirSellerie" data-v="${esc(v)}">${esc(t)} <span class="doux num">${n}</span></button>`;
+  return entete('Selleries', `Chaque propriétaire et chaque pensionnaire est affecté à une sellerie. Choisissez une sellerie pour voir ses clients.`, cur === 'aucune' ? '' : btn('Affecter des clients à ' + cur, 'affecterSellerie', `data-v="${esc(cur)}"`, 'primaire')) +
+    `<div class="onglets" role="tablist">${l.map(n => onglet(n, n, clientsSellerie(n).length)).join('')}${onglet('aucune', 'Non affectés', sans)}</div>
+    <section class="carte" id="listeSellerie"><header><h2>${cur === 'aucune' ? 'Clients sans sellerie' : esc(cur)}</h2><span class="doux petit num">${gens.filter(p => !estPens(p)).length} propriétaire${gens.filter(p => !estPens(p)).length > 1 ? 's' : ''}, ${gens.filter(estPens).length} pensionnaire${gens.filter(estPens).length > 1 ? 's' : ''}</span></header>
+    <div class="defile"><table><thead><tr><th>Nom</th><th>Catégorie</th><th>Chevaux</th><th>Code</th><th>Téléphone</th></tr></thead><tbody>
+    ${gens.map(p => `<tr data-a="ouvrirProprio" data-id="${esc(p.id)}" tabindex="0"><td><b>${esc(p.nom)}</b></td><td>${estPens(p) ? pill('Pensionnaire', 'info') : pill('Propriétaire')}</td><td>${chevauxClient(p).map(c => esc(c.nom)).join(', ') || '<span class="doux">—</span>'}</td><td class="num">${p.codeSellerie ? `<b>${esc(p.codeSellerie)}</b>` : '<span class="doux">à attribuer</span>'}</td><td class="num">${esc(p.tel) || '<span class="doux">—</span>'}</td></tr>`).join('') || `<tr><td colspan="5" class="vide">${cur === 'aucune' ? 'Tous les clients ont une sellerie.' : 'Aucun client dans cette sellerie. Utilisez « Affecter des clients ».'}</td></tr>`}
+    </tbody></table></div></section>`;
+}];
+A.choisirSellerie = d => { ui.sellerie = d.v; planRender(); };
+A.affecterSellerie = d => {
+  const n = d.v, tous = tri(S.proprietaires, p => (estPens(p) ? '1' : '0') + min(p.nom));
+  const lib = p => `${p.nom} (${estPens(p) ? 'pensionnaire' : 'propriétaire'})${p.sellerie && !memeSellerie(p.sellerie, n) ? ` · aujourd'hui en ${p.sellerie}` : ''}`;
+  ouvrirForm({
+    titre: 'Clients de ' + n, large: true, intro: "Cochez les propriétaires et pensionnaires de cette sellerie. Un client coché qui était dans une autre sellerie y est déplacé.",
+    champs: [{ n: 'ids', label: n, type: 'checks', val: tous.filter(p => memeSellerie(p.sellerie, n)).map(p => p.id), options: tous.map(p => [p.id, lib(p)]) }],
+    onOk: async v => {
+      const oui = new Set(v.ids || []); let k = 0;
+      for (const p of tous) { const dedans = memeSellerie(p.sellerie, n); if (oui.has(p.id) !== dedans) { const o = Object.assign({}, p, { sellerie: oui.has(p.id) ? n : '' }); delete o.exemple; await sauver('proprietaires', o); k++; } }
+      toast(k ? `${n} : ${oui.size} client${oui.size > 1 ? 's' : ''}.` : 'Aucun changement.');
+    }
+  });
+};
+function clientsSellerieZone(nom) { // fiche d'une sellerie sur le plan
+  const n = selleries().find(x => memeSellerie(x, nom)) || nom, gens = tri(clientsSellerie(n), p => min(p.nom));
+  return { html: `<p><b>${gens.length} client${gens.length > 1 ? 's' : ''}</b> dans cette sellerie.</p>${gens.length ? `<ul class="liste">${gens.map(p => `<li><div><button type="button" class="lien" data-a="ouvrirProprio" data-id="${esc(p.id)}">${esc(p.nom)}</button>${estPens(p) ? ' ' + pill('Pensionnaire', 'info') : ''}</div><span class="num">${esc(p.codeSellerie || '')}</span></li>`).join('')}</ul>` : ''}`, pied: btn('Liste des clients', 'voirSellerie', `data-v="${esc(n)}"`) };
+}
+A.voirSellerie = d => { if (formCourant) fermerForm(); ui.sellerie = d.v; location.hash = 'selleries'; };
 
 // ================= Soins et santé =================
 VUES.soins = ['Soins et santé', function () {
