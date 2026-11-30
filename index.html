@@ -303,6 +303,10 @@ fieldset.champ{border:0;padding:0;margin:0}
 @keyframes monte{from{transform:translateY(8px);opacity:.4}}
 </style>
 <meta name="theme-color" content="#183d2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Écurie">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2034%2034%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227.5%22%20fill%3D%22%23183d2c%22/%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2217%22%20r%3D%2212.6%22%20fill%3D%22none%22%20stroke%3D%22%23e0b65a%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M12.2%2010.2v7.2a4.8%204.8%200%200%200%209.6%200v-7.2%22%20fill%3D%22none%22%20stroke%3D%22%23e0b65a%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3Cg%20fill%3D%22%23183d2c%22%3E%3Ccircle%20cx%3D%2212.2%22%20cy%3D%2212.4%22%20r%3D%22.75%22/%3E%3Ccircle%20cx%3D%2212.2%22%20cy%3D%2215.8%22%20r%3D%22.75%22/%3E%3Ccircle%20cx%3D%2221.8%22%20cy%3D%2212.4%22%20r%3D%22.75%22/%3E%3Ccircle%20cx%3D%2221.8%22%20cy%3D%2215.8%22%20r%3D%22.75%22/%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2222.2%22%20r%3D%22.75%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icone-192.png">
@@ -315,7 +319,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 </div>
 <div id="modale" hidden></div>
 <div id="toasts" aria-live="polite"></div>
-<script>window.BALMON_VERSION = "2026-11-30T21:01";</script>
+<script>window.BALMON_VERSION = "2026-11-30T21:06";</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
@@ -412,6 +416,51 @@ fieldset.champ{border:0;padding:0;margin:0}
     a.href = u; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); return { status: 'saved' };
   } };
 
+
+  // ---- Installation sur l'écran d'accueil (téléphone ou ordinateur)
+  // Android, Edge et Chrome : le navigateur fournit sa fenêtre d'installation, qu'un bouton peut ouvrir.
+  // iPhone et iPad : aucune page ne peut s'installer elle-même ; on affiche les gestes à faire dans Safari.
+  var invite = null, ua = navigator.userAgent || '';
+  var IOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var ANDROID = /Android/i.test(ua), INTEGRE = /FBAN|FBAV|Instagram|Line\/|WhatsApp|Snapchat|; wv\)/i.test(ua);
+  var SAFARI_IOS = IOS && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(ua);
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); invite = e; signaler('installation'); });
+  window.addEventListener('appinstalled', function () { invite = null; signaler('installation'); });
+  function installee() { try { return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: window-controls-overlay)').matches || navigator.standalone === true; } catch (e) { return false; } }
+  var PARTAGE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  function aide() { // gestes à faire quand le navigateur ne propose pas l'installation en un clic
+    if (IOS && !SAFARI_IOS) return '<p><b>Ouvrez d’abord cette page dans Safari.</b> Depuis WhatsApp, Messenger ou un autre navigateur, touchez le menu ou l’icône de boussole et choisissez « Ouvrir dans Safari ». Puis touchez à nouveau « Installer l’application ».</p>';
+    if (IOS) return '<p style="margin:0 0 8px">Si vous avez ouvert le lien depuis WhatsApp, un SMS ou un e-mail, ouvrez d’abord la page dans Safari (icône de boussole ou « Ouvrir dans Safari »).</p><ol style="margin:0;padding-left:20px;line-height:1.7"><li>Touchez le bouton <b>Partager</b> ' + PARTAGE + ' en bas de l’écran (en haut sur iPad).</li><li>Faites défiler et choisissez <b>« Sur l’écran d’accueil »</b>.</li><li>Touchez <b>« Ajouter »</b>. L’icône de l’écurie apparaît sur l’écran d’accueil : ouvrez l’application depuis cette icône.</li></ol>';
+    if (INTEGRE) return '<p><b>Ouvrez d’abord cette page dans Chrome.</b> Touchez le menu ⋮ en haut à droite et choisissez « Ouvrir dans Chrome » ou « Ouvrir dans le navigateur », puis touchez à nouveau « Installer l’application ».</p>';
+    if (ANDROID) return '<ol style="margin:0;padding-left:20px;line-height:1.7"><li>Touchez le menu <b>⋮</b> en haut à droite de Chrome.</li><li>Choisissez <b>« Installer l’application »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.</li><li>Confirmez : l’icône de l’écurie apparaît sur l’écran d’accueil.</li></ol>';
+    return '<ol style="margin:0;padding-left:20px;line-height:1.7"><li>Dans Edge : menu « … », <b>Applications</b>, <b>« Installer ce site en tant qu’application »</b>.</li><li>Dans Chrome : l’icône d’installation à droite de la barre d’adresse, ou menu ⋮, <b>« Caster, enregistrer et partager »</b>, <b>« Installer la page en tant qu’application »</b>.</li><li>Dans Firefox (Windows) : le bouton « Ajouter à la barre des tâches » dans la barre d’adresse.</li></ol>';
+  }
+  window.balmonInstall = {
+    proposer: function () { return !installee(); },
+    directe: function () { return !!invite; },
+    ios: function () { return IOS; },
+    aide: aide,
+    lancer: function () { // renvoie 'installee', 'refusee' ou 'aide' (il faut alors montrer aide())
+      if (!invite) return Promise.resolve('aide');
+      var e = invite; invite = null; e.prompt();
+      return (e.userChoice || Promise.resolve({})).then(function (c) { signaler('installation'); return c && c.outcome === 'accepted' ? 'installee' : 'refusee'; }, function () { return 'refusee'; });
+    }
+  };
+  function boutonInstall() {
+    if (installee()) return '';
+    return '<div style="margin:18px 0 0;padding-top:14px;border-top:1px solid #e1e6e1"><button type="button" id="cxInstall" style="' + BT + ';background:#fff;color:#1e4a36;border:1px solid #1e4a36">📲 Installer l’application sur cet appareil</button><div id="cxAide" hidden style="margin-top:12px;font-size:14px"></div></div>';
+  }
+  function brancherInstall() {
+    var b = ecran && ecran.querySelector('#cxInstall'); if (!b) return;
+    b.addEventListener('click', function () {
+      window.balmonInstall.lancer().then(function (r) {
+        var a = ecran && ecran.querySelector('#cxAide'); if (!a) return;
+        if (r === 'installee') { a.innerHTML = '<p><b>C’est installé.</b> Ouvrez désormais l’écurie depuis son icône.</p>'; a.hidden = false; b.hidden = true; return; }
+        if (r === 'aide') { a.innerHTML = aide(); a.hidden = false; }
+      });
+    });
+  }
+
   // ---- Écran de connexion (affiché par-dessus l'application tant que la personne n'est pas connectée et autorisée)
   var ecran = null;
   function h(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -432,7 +481,8 @@ fieldset.champ{border:0;padding:0;margin:0}
       '<label for="cxPasse">Mot de passe' + (creer ? ' (6 caractères au moins)' : '') + '</label><input id="cxPasse" type="password" autocomplete="' + (creer ? 'new-password' : 'current-password') + '" required minlength="6" style="' + CH + '">' +
       '<p id="cxErr" role="alert" style="margin:0 0 12px;color:#a3241d;font-weight:600"' + (message ? '' : ' hidden') + '>' + h(message || '') + '</p>' +
       '<button style="' + BT + '">' + (creer ? 'Créer mon compte' : 'Se connecter') + '</button></form>' +
-      '<p style="margin:16px 0 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px"><button type="button" id="cxAutre" style="' + LI + '">' + (creer ? 'J’ai déjà un compte' : 'Créer mon compte') + '</button>' + (creer ? '' : '<button type="button" id="cxOubli" style="' + LI + '">Mot de passe oublié</button>') + '</p>');
+      '<p style="margin:16px 0 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px"><button type="button" id="cxAutre" style="' + LI + '">' + (creer ? 'J’ai déjà un compte' : 'Créer mon compte') + '</button>' + (creer ? '' : '<button type="button" id="cxOubli" style="' + LI + '">Mot de passe oublié</button>') + '</p>' + boutonInstall());
+    brancherInstall();
     var f = ecran.querySelector('#cxForm'), err = ecran.querySelector('#cxErr'), dire = function (t) { err.textContent = t; err.hidden = !t; };
     f.addEventListener('submit', function (ev) {
       ev.preventDefault(); dire(''); var m = ecran.querySelector('#cxMail').value.trim(), p = ecran.querySelector('#cxPasse').value, bouton = f.querySelector('button'); bouton.disabled = true;
@@ -447,7 +497,8 @@ fieldset.champ{border:0;padding:0;margin:0}
   function attenteAcces(u, message) {
     poser('<p style="margin:0 0 12px;color:#56685d">Compte : <b>' + h(u.email) + '</b></p><p style="margin:0 0 12px"><b>Votre compte attend l’accord de l’écurie.</b> Dès qu’une personne déjà autorisée l’accepte (Réglages, Accès), cette page s’ouvre toute seule.</p>' +
       (message ? '<p role="alert" style="margin:0 0 12px;color:#a3241d">' + h(message) + '</p>' : '') +
-      '<p style="margin:0 0 16px;font-size:13px;color:#56685d;word-break:break-all">Identifiant du compte : ' + h(u.uid) + '</p><button type="button" id="cxSortir" style="' + BT + ';background:#fff;color:#1e4a36;border:1px solid #1e4a36">Se déconnecter</button>');
+      '<p style="margin:0 0 16px;font-size:13px;color:#56685d;word-break:break-all">Identifiant du compte : ' + h(u.uid) + '</p><button type="button" id="cxSortir" style="' + BT + ';background:#fff;color:#1e4a36;border:1px solid #1e4a36">Se déconnecter</button>' + boutonInstall());
+    brancherInstall();
     ecran.querySelector('#cxSortir').addEventListener('click', function () { auth.signOut(); });
   }
 
@@ -1757,7 +1808,7 @@ VUES['espace-client'] = ['Espace client', function () {
     const cams = camerasVisibles(p.id);
     corps = `<section class="carte"><h2>Caméras</h2>${cams.length ? `<ul class="liste">${cams.map(k => `<li><div><b>${esc(k.nom)}</b> · ${esc(k.zone)}</div>${lienSur(k.lien) ? `<a class="btn mini" href="${esc(k.lien)}" target="_blank" rel="noopener">Voir le direct</a>` : pill('Lien à venir')}</li>`).join('')}</ul>` : "<p class=\"vide\">Aucune caméra n'est ouverte aux propriétaires pour le moment.</p>"}</section>`;
   }
-  return (ui.modeClient && logoURL() ? `<img class="logo-f" src="${logoURL()}" alt="${esc(C().ecurie.nom)}">` : '') + entete('Espace de ' + p.nom, `${estPens(p) ? (chx.length ? 'Monte ' + chx.map(c => esc(c.nom) + (proprio(c.proprietaireId) ? ` (${esc(nomProprio(c.proprietaireId))})` : '')).join(', ') : 'Aucun cheval monté en ce moment') : chx.length ? chx.map(c => esc(c.nom)).join(', ') : 'Aucun cheval en pension'}${p.codeSellerie ? ` · <span class="sellerie-code">${esc(p.sellerie || 'Sellerie')}, code <b class="num">${esc(p.codeSellerie)}</b></span>` : ''}`, (CLIENT() ? btn('Se déconnecter', 'deconnexionClient') : btn('Changer de client', 'choisirClient', 'data-id=""') + btn(ui.modeClient ? 'Revenir à la gestion' : 'Affichage client seul', 'modeClient'))) + (ui.modeClient ? '' : limite) +
+  return (ui.modeClient && logoURL() ? `<img class="logo-f" src="${logoURL()}" alt="${esc(C().ecurie.nom)}">` : '') + entete('Espace de ' + p.nom, `${estPens(p) ? (chx.length ? 'Monte ' + chx.map(c => esc(c.nom) + (proprio(c.proprietaireId) ? ` (${esc(nomProprio(c.proprietaireId))})` : '')).join(', ') : 'Aucun cheval monté en ce moment') : chx.length ? chx.map(c => esc(c.nom)).join(', ') : 'Aucun cheval en pension'}${p.codeSellerie ? ` · <span class="sellerie-code">${esc(p.sellerie || 'Sellerie')}, code <b class="num">${esc(p.codeSellerie)}</b></span>` : ''}`, (CLIENT() ? btnInstall() + btn('Se déconnecter', 'deconnexionClient') : btn('Changer de client', 'choisirClient', 'data-id=""') + btn(ui.modeClient ? 'Revenir à la gestion' : 'Affichage client seul', 'modeClient'))) + (ui.modeClient ? '' : limite) +
     `<div class="onglets" role="tablist">${ong('reserver', 'Réserver')}${ong('cours', 'Cours collectifs')}${ong('soins', 'Soins')}${ong('factures', 'Factures')}${ong('cameras', 'Caméras')}${ong('appli', 'Application')}</div>${corps}`;
 }];
 A.choisirClient = d => { ui.client = d.id || null; if (!d.id) ui.modeClient = false; planRender(); };
@@ -2453,6 +2504,7 @@ function carteAppli() {
 }
 function appliClient(p) { // onglet « Application » de l'Espace client
   const u = urlAppli();
+  if (CLIENT() || (NUAGE && ui.modeClient)) return `<section class="carte"><h2>Application sur mon téléphone</h2>${installPossible() ? `<p>Installez l'application de l'écurie sur l'écran d'accueil de ce téléphone : elle s'ouvrira comme une application, en plein écran.</p><div class="actions">${btnInstall()}</div>` : '<p>' + pill('Installée', 'ok') + " L'application est installée sur cet appareil.</p>"}${u ? `<p class="petit doux">Pour un autre appareil, ouvrez <b>${esc(u)}</b> ou scannez ce code.</p><div>${QR.svg(u, 150)}</div>` : ''}</section>`;
   if (!u) return `<section class="carte"><h2>Application sur mon téléphone</h2><p class="vide">${ui.modeClient ? "L'application pour téléphone arrive bientôt." : "L'adresse de l'application n'est pas encore renseignée (Réglages)."}</p></section>`;
   const envoi = liensEnvoi(p, true);
   return `<section class="carte"><h2>Application sur mon téléphone</h2><div class="appli"><div>${QR.svg(u, 190)}<p class="petit doux" style="text-align:center;margin:4px 0 0">Scannez avec l'appareil photo</p></div>
@@ -2791,7 +2843,7 @@ function carteVersion() {
   if (!VERSION_APP) return '';
   return `<section class="carte" id="carteVersion"><header><h2>Version de l'application</h2>${MAJ.dispo ? pill('Mise à jour disponible', 'or') : pill('À jour', 'ok')}</header>
     <p>Version installée : <b>${esc(fVersion(VERSION_APP))}</b>.${MAJ.dispo ? ` Nouvelle version : <b>${esc(fVersion(MAJ.dispo.v))}</b>.${MAJ.dispo.notes ? ' ' + esc(MAJ.dispo.notes) : ''}` : ''} L'application vérifie seule, au démarrage puis toutes les quinze minutes, et affiche un bandeau quand une nouvelle version est prête.</p>
-    <div class="actions">${MAJ.dispo ? btn(MAJ.enCours ? 'Mise à jour…' : 'Mettre à jour', 'mettreAJour', MAJ.enCours ? 'disabled' : '', 'primaire') : ''}${btn('Rechercher une mise à jour', 'majVerifier')}</div></section>`;
+    <div class="actions">${MAJ.dispo ? btn(MAJ.enCours ? 'Mise à jour…' : 'Mettre à jour', 'mettreAJour', MAJ.enCours ? 'disabled' : '', 'primaire') : ''}${btn('Rechercher une mise à jour', 'majVerifier')}${btnInstall('')}</div></section>`;
 }
 if (VERSION_APP) {
   setTimeout(() => majVerifier(false), 4000); setInterval(() => majVerifier(false), 15 * 60000);
@@ -3083,6 +3135,16 @@ A.autoriserClient = d => {
   });
 };
 
+// ---- Bouton « Installer l'application » (application hébergée seulement)
+const installPossible = () => !!window.balmonInstall && window.balmonInstall.proposer();
+const btnInstall = cls => installPossible() ? btn('📲 Installer l\'application', 'installerAppli', '', cls || 'primaire') : '';
+A.installerAppli = async () => {
+  const r = await window.balmonInstall.lancer();
+  if (r === 'installee') { toast("L'application est installée : ouvrez-la désormais depuis son icône."); planRender(); return; }
+  if (r === 'refusee') return;
+  ouvrirForm({ titre: "Installer l'application", sansOk: true, html: `<p>${window.balmonInstall.ios() ? "Sur iPhone et iPad, l'installation se fait depuis Safari, en trois gestes :" : 'Votre navigateur ne propose pas l\'installation en un clic ici. Voici comment faire :'}</p>${window.balmonInstall.aide()}` });
+};
+window.addEventListener('balmon-nuage', e => { if ((e.detail || {}).type === 'installation' && S.pret) planRender(); });
 const ddCompte = p => NUAGE && !CLIENT() ? `<dt>Compte client</dt><dd>${accesDuClient(p.id) ? esc(accesDuClient(p.id).email) : '<span class="doux">Pas encore créé</span>'}</dd>` : '';
 
 // ================= Soins et santé =================
