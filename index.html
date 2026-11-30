@@ -315,7 +315,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 </div>
 <div id="modale" hidden></div>
 <div id="toasts" aria-live="polite"></div>
-<script>window.BALMON_VERSION = "2026-11-30T20:31";</script>
+<script>window.BALMON_VERSION = "2026-11-30T20:50";</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
@@ -330,7 +330,7 @@ fieldset.champ{border:0;padding:0;margin:0}
   var persistant = true;
   try { fs.enablePersistence({ synchronizeTabs: true }).catch(function () { persistant = false; signaler('etat'); }); } catch (e) { persistant = false; }
   var racine = fs.collection('ecuries').doc(REGL.ecurie || 'balmon');
-  var images = {}, morceaux = {}, attente = 0, utilisateur = null, role = '', enLigne = navigator.onLine !== false, derniereErreur = '';
+  var images = {}, morceaux = {}, attente = 0, utilisateur = null, role = '', clientId = '', enLigne = navigator.onLine !== false, derniereErreur = '';
   function clone(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
   function signaler(type, message) { try { window.dispatchEvent(new CustomEvent('balmon-nuage', { detail: { type: type, message: message || '' } })); } catch (e) { /* sans conséquence */ } }
   window.addEventListener('online', function () { enLigne = true; signaler('etat'); });
@@ -359,7 +359,7 @@ fieldset.champ{border:0;padding:0;margin:0}
     if (o && typeof o === 'object') return Object.keys(o).some(function (k) { return k === '' || imbrique(o[k]); });
     return false;
   }
-  function versBase(d) { var v = clone(d); if (!v || typeof v !== 'object' || Array.isArray(v)) { var e = new Error('Données invalides'); e.code = 'invalid_argument'; throw e; } if (imbrique(v)) { var j = { __json: JSON.stringify(v) }; if (v.date !== undefined) j.date = v.date; if (v.modif !== undefined) j.modif = v.modif; return j; } return v; }
+  function versBase(d) { var v = clone(d); if (!v || typeof v !== 'object' || Array.isArray(v)) { var e = new Error('Données invalides'); e.code = 'invalid_argument'; throw e; } if (imbrique(v)) { var j = { __json: JSON.stringify(v) }; ['date', 'modif', 'clientIds', 'proprietaireId', 'chevalId', 'visibilite'].forEach(function (k) { if (v[k] !== undefined && !Array.isArray(v[k]) || k === 'clientIds' && Array.isArray(v[k])) j[k] = v[k]; }); return j; } return v; }
   function deBase(v) { if (v && typeof v.__json === 'string') { try { return JSON.parse(v.__json); } catch (e) { return v; } } return v; }
   function instDoc(s) { return { id: s.id, exists: s.exists, data: function () { return s.exists ? deBase(s.data()) : undefined; } }; }
   function instCol(q) { var l = q.docs.map(instDoc); return { docs: l, size: l.length, empty: !l.length }; }
@@ -426,7 +426,7 @@ fieldset.champ{border:0;padding:0;margin:0}
   function retirerEcran() { if (ecran) { ecran.remove(); ecran = null; } }
   var CH = 'display:block;width:100%;box-sizing:border-box;margin:4px 0 12px;padding:10px 12px;border:1px solid #b9c5bb;border-radius:8px;font:inherit', BT = 'display:block;width:100%;padding:11px;border:0;border-radius:8px;background:#1e4a36;color:#fff;font:inherit;font-weight:600;cursor:pointer', LI = 'background:none;border:0;padding:0;color:#1e4a36;text-decoration:underline;font:inherit;cursor:pointer';
   function formulaire(creer, message, mail) {
-    poser('<p style="margin:0 0 16px;color:#56685d">' + (creer ? 'Créez votre compte. L’écurie devra ensuite l’autoriser.' : 'Connectez-vous pour ouvrir la gestion de l’écurie.') + '</p>' +
+    poser('<p style="margin:0 0 16px;color:#56685d">' + (creer ? 'Créez votre compte avec votre adresse e-mail. L’écurie l’autorisera ensuite.' : 'Connectez-vous pour ouvrir l’application de l’écurie.') + '</p>' +
       '<form id="cxForm"><label for="cxMail">Adresse e-mail</label><input id="cxMail" type="email" autocomplete="username" required style="' + CH + '" value="' + h(mail || '') + '">' +
       (creer ? '<label for="cxNom">Votre nom</label><input id="cxNom" autocomplete="name" required style="' + CH + '">' : '') +
       '<label for="cxPasse">Mot de passe' + (creer ? ' (6 caractères au moins)' : '') + '</label><input id="cxPasse" type="password" autocomplete="' + (creer ? 'new-password' : 'current-password') + '" required minlength="6" style="' + CH + '">' +
@@ -459,7 +459,7 @@ fieldset.champ{border:0;padding:0;margin:0}
     utilisateur = u;
     var moi = racine.collection('acces').doc(u.uid), demande = false;
     finAcces = moi.onSnapshot(function (s) {
-      if (s.exists) { role = (s.data() || {}).role || 'gestion'; if (!demarre) { demarre = true; ecouterImages().then(function () { retirerEcran(); ouvert(); }); } return; }
+      if (s.exists) { role = (s.data() || {}).role || 'gestion'; clientId = (s.data() || {}).clientId || ''; if (!demarre) { demarre = true; ecouterImages().then(function () { retirerEcran(); ouvert(); }); } return; }
       if (demarre) { location.reload(); return; } // accès retiré pendant l'utilisation
       attenteAcces(u, '');
       if (!demande) { demande = true; var nom = u.displayName || ''; try { nom = nom || sessionStorage.getItem('balmon:nom') || ''; } catch (e) { /* facultatif */ } racine.collection('inscriptions').doc(u.uid).set({ email: u.email || '', nom: nom, quand: Date.now() }).catch(function (e) { attenteAcces(u, texteErreur(e)); }); }
@@ -468,7 +468,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 
   window.claude = {
     local: true, nuage: true,
-    etat: function () { return { mode: 'nuage', premiere: false, inclus: null, enLigne: enLigne, attente: attente, persistant: persistant, email: utilisateur ? utilisateur.email || '' : '', uid: utilisateur ? utilisateur.uid : '', role: role, erreur: derniereErreur, projet: (REGL.config || {}).projectId || '' }; },
+    etat: function () { return { mode: 'nuage', premiere: false, inclus: null, enLigne: enLigne, attente: attente, persistant: persistant, email: utilisateur ? utilisateur.email || '' : '', uid: utilisateur ? utilisateur.uid : '', role: role, clientId: clientId, erreur: derniereErreur, projet: (REGL.config || {}).projectId || '' }; },
     donneesIncluses: function () { return null; },
     image: function (id) { return images[id] || ''; },
     garderImage: garderImage,
@@ -1419,7 +1419,7 @@ function ficheProprio(p) {
   const dd = (t, v) => `<dt>${t}</dt><dd>${v ? esc(v) : '<span class="doux">—</span>'}</dd>`;
   return `<div><button type="button" class="lien" data-a="fermerFiche">← Tous les propriétaires</button></div>` +
     entete(p.nom, (p.exemple ? pill('Exemple', 'or') + ' ' : '') + (s > 0 ? pill('Reste dû ' + eur(s), 'warn') : pill('À jour de ses règlements', 'ok')), btn("Lien de l'application", 'lienAppli', `data-id="${esc(p.id)}"`) + btn('Modifier', 'formProprio', `data-id="${esc(p.id)}"`)) +
-    `<div class="deux"><section class="carte"><h2>Coordonnées</h2><dl class="fiche">${dd('Adresse', [p.adresse, [p.cp, p.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${dd('Téléphone', p.tel)}${dd('E-mail', p.email)}${dd("Contact d'urgence", p.urgence)}${dd('Règlement habituel', p.reglement)}<dt>Code sellerie</dt><dd>${p.codeSellerie ? `<b class="num code">${esc(p.codeSellerie)}</b>${p.sellerie ? ' · ' + esc(p.sellerie) : ''}${memeCode(p).length ? ' ' + pill('Même code que ' + memeCode(p).map(q => q.nom).join(', '), 'or') : ''}` : `<button type="button" class="lien" data-a="formProprio" data-id="${esc(p.id)}">À attribuer</button>`}</dd>${dd('Application mobile', urlAppli() ? etatLienAppli(p) : 'Adresse de l\'application pas encore renseignée')}${dd('Notes', p.notes)}</dl></section>
+    `<div class="deux"><section class="carte"><h2>Coordonnées</h2><dl class="fiche">${dd('Adresse', [p.adresse, [p.cp, p.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${dd('Téléphone', p.tel)}${dd('E-mail', p.email)}${dd("Contact d'urgence", p.urgence)}${dd('Règlement habituel', p.reglement)}<dt>Code sellerie</dt><dd>${p.codeSellerie ? `<b class="num code">${esc(p.codeSellerie)}</b>${p.sellerie ? ' · ' + esc(p.sellerie) : ''}${memeCode(p).length ? ' ' + pill('Même code que ' + memeCode(p).map(q => q.nom).join(', '), 'or') : ''}` : `<button type="button" class="lien" data-a="formProprio" data-id="${esc(p.id)}">À attribuer</button>`}</dd>${ddCompte(p)}${dd('Application mobile', urlAppli() ? etatLienAppli(p) : 'Adresse de l\'application pas encore renseignée')}${dd('Notes', p.notes)}</dl></section>
     <section class="carte"><h2>Chevaux</h2>${ch.length ? `<ul class="liste">${ch.map(c => `<li><div><button type="button" class="lien" data-a="ouvrirCheval" data-id="${esc(c.id)}">${esc(c.nom)}</button> · ${esc((pension(c.pensionId) || { nom: 'pension à choisir' }).nom)}</div>${c.statut === 'parti' ? pill('Parti') : `<span class="num">${eur0((pension(c.pensionId) || {}).tarif)}</span>`}${pensHTML(c) ? `<div class="petit" style="flex-basis:100%">Pensionnaire : ${pensHTML(c)}</div>` : ''}</li>`).join('')}</ul>` : '<p class="vide">Aucun cheval rattaché. Choisissez ce propriétaire dans la fiche du cheval.</p>'}</section></div>
     <section class="carte"><h2>Factures</h2>${fa.length ? tableFactures(fa.map(f => ({ f, t: totaux(f) })), true) : '<p class="vide">Aucune facture pour ce propriétaire.</p>'}</section>`;
 }
@@ -1721,14 +1721,14 @@ A.formDemande = d => {
       { n: 'chevalId', label: 'Cheval', type: 'select', req: true, val: d.cheval || (chx.length === 1 ? chx[0].id : ''), options: [['', '— choisir —']].concat(chx.map(x => [x.id, x.nom])) },
       { n: 'type', label: 'Soin', type: 'select', val: d.type || 'marechal', options: Object.keys(TYPES_SOIN).map(k => [k, TYPES_SOIN[k]]) },
       { n: 'dateSouhaitee', label: 'Date souhaitée', type: 'date', val: '' }, { n: 'note', label: 'Précisions', type: 'textarea', val: '', plein: true }],
-    onOk: async v => { await sauver('demandes', Object.assign(v, { proprietaireId: (cheval(v.chevalId) || {}).proprietaireId || '', statut: 'nouvelle', creeLe: auj() })); toast("Demande transmise à l'écurie."); }
+    onOk: async v => { const ch = cheval(v.chevalId) || {}; await sauver('demandes', Object.assign(v, { proprietaireId: ch.proprietaireId || '', clientIds: ch.clientIds || [ch.proprietaireId].filter(Boolean), statut: 'nouvelle', creeLe: auj() })); toast("Demande transmise à l'écurie."); }
   });
 };
 
 // ================= Espace client =================
 VUES['espace-client'] = ['Espace client', function () {
   const p = ui.client && proprio(ui.client), liste = tri(proprietairesSeuls(), x => min(x.nom)), listeP = tri(pensionnaires(), x => min(x.nom));
-  const limite = `<div class="bandeau info"><span><b>Aperçu.</b> ${NUAGE ? "Cet espace s'ouvre avec un compte de l'écurie : c'est ce que verra le client." : "Cet espace fonctionne depuis un appareil de l'écurie ou d'un membre de votre organisation Claude."} Les clients ne peuvent pas encore s'y connecter avec leur propre compte.</span></div>`;
+  const limite = CLIENT() ? '' : `<div class="bandeau info"><span><b>Aperçu.</b> ${NUAGE ? "Cet espace s'ouvre avec un compte de l'écurie : c'est ce que verra le client." : "Cet espace fonctionne depuis un appareil de l'écurie ou d'un membre de votre organisation Claude."} Les clients ne peuvent pas encore s'y connecter avec leur propre compte.</span></div>`;
   if (!p) {
     ui.client = null;
     return entete('Espace client', 'Ce que voit un propriétaire ou un pensionnaire sur son téléphone : ses réservations, les cours collectifs, les soins de ses chevaux et ses factures.') + limite +
@@ -1757,7 +1757,7 @@ VUES['espace-client'] = ['Espace client', function () {
     const cams = camerasVisibles(p.id);
     corps = `<section class="carte"><h2>Caméras</h2>${cams.length ? `<ul class="liste">${cams.map(k => `<li><div><b>${esc(k.nom)}</b> · ${esc(k.zone)}</div>${lienSur(k.lien) ? `<a class="btn mini" href="${esc(k.lien)}" target="_blank" rel="noopener">Voir le direct</a>` : pill('Lien à venir')}</li>`).join('')}</ul>` : "<p class=\"vide\">Aucune caméra n'est ouverte aux propriétaires pour le moment.</p>"}</section>`;
   }
-  return (ui.modeClient && logoURL() ? `<img class="logo-f" src="${logoURL()}" alt="${esc(C().ecurie.nom)}">` : '') + entete('Espace de ' + p.nom, `${estPens(p) ? (chx.length ? 'Monte ' + chx.map(c => `${esc(c.nom)} (${esc(nomProprio(c.proprietaireId))})`).join(', ') : 'Aucun cheval monté en ce moment') : chx.length ? chx.map(c => esc(c.nom)).join(', ') : 'Aucun cheval en pension'}${p.codeSellerie ? ` · <span class="sellerie-code">${esc(p.sellerie || 'Sellerie')}, code <b class="num">${esc(p.codeSellerie)}</b></span>` : ''}`, btn('Changer de client', 'choisirClient', 'data-id=""') + btn(ui.modeClient ? 'Revenir à la gestion' : 'Affichage client seul', 'modeClient')) + (ui.modeClient ? '' : limite) +
+  return (ui.modeClient && logoURL() ? `<img class="logo-f" src="${logoURL()}" alt="${esc(C().ecurie.nom)}">` : '') + entete('Espace de ' + p.nom, `${estPens(p) ? (chx.length ? 'Monte ' + chx.map(c => esc(c.nom) + (proprio(c.proprietaireId) ? ` (${esc(nomProprio(c.proprietaireId))})` : '')).join(', ') : 'Aucun cheval monté en ce moment') : chx.length ? chx.map(c => esc(c.nom)).join(', ') : 'Aucun cheval en pension'}${p.codeSellerie ? ` · <span class="sellerie-code">${esc(p.sellerie || 'Sellerie')}, code <b class="num">${esc(p.codeSellerie)}</b></span>` : ''}`, (CLIENT() ? btn('Se déconnecter', 'deconnexionClient') : btn('Changer de client', 'choisirClient', 'data-id=""') + btn(ui.modeClient ? 'Revenir à la gestion' : 'Affichage client seul', 'modeClient'))) + (ui.modeClient ? '' : limite) +
     `<div class="onglets" role="tablist">${ong('reserver', 'Réserver')}${ong('cours', 'Cours collectifs')}${ong('soins', 'Soins')}${ong('factures', 'Factures')}${ong('cameras', 'Caméras')}${ong('appli', 'Application')}</div>${corps}`;
 }];
 A.choisirClient = d => { ui.client = d.id || null; if (!d.id) ui.modeClient = false; planRender(); };
@@ -2409,8 +2409,8 @@ const QR = (() => {
   return { matrice, svg };
 })();
 
-const urlAppli = () => { const u = String((C().appli || {}).url || '').trim(); return /^https:\/\/[^\s<>"']+$/i.test(u) ? u : ''; };
-const messageAppli = () => { const e = C().ecurie; return `Bonjour,\n\nVoici le lien pour installer l'application de ${e.nom} sur votre téléphone :\n${urlAppli()}\n\nSur Android (Chrome) : ouvrez le lien, touchez le menu ⋮ puis « Ajouter à l'écran d'accueil ».\nSur iPhone (Safari) : ouvrez le lien, touchez le bouton Partager puis « Sur l'écran d'accueil ».\n\nVous y retrouverez vos réservations, les cours collectifs, les soins de vos chevaux et vos factures.\n\n${e.nom}${e.tel ? '\n' + e.tel : ''}`; };
+const urlAppli = () => { const u = String((C().appli || {}).url || '').trim(); return /^https:\/\/[^\s<>"']+$/i.test(u) ? u : NUAGE && location.protocol === 'https:' ? location.origin + location.pathname.replace(/index\.html$/, '') : ''; };
+const messageAppli = () => { const e = C().ecurie; return `Bonjour,\n\nVoici le lien pour installer l'application de ${e.nom} sur votre téléphone :\n${urlAppli()}\n\nSur Android (Chrome) : ouvrez le lien, touchez le menu ⋮ puis « Ajouter à l'écran d'accueil ».\nSur iPhone (Safari) : ouvrez le lien, touchez le bouton Partager puis « Sur l'écran d'accueil ».\n\nÀ la première ouverture, choisissez « Créer mon compte » avec votre adresse e-mail : l'écurie validera ensuite votre accès.\n\nVous y retrouverez vos réservations, les cours collectifs, les soins de vos chevaux et vos factures.\n\n${e.nom}${e.tel ? '\n' + e.tel : ''}`; };
 const smsAppli = () => `${C().ecurie.nom} : installez l'application sur votre téléphone avec ce lien ${urlAppli()}`;
 const telSMS = t => String(t || '').replace(/[^\d+]/g, '');
 const etatLienAppli = p => p.lienAppliLe ? `Lien envoyé le ${fDate(p.lienAppliLe)}${p.lienAppliPar ? ' par ' + p.lienAppliPar : ''}` : 'Lien pas encore envoyé';
@@ -2420,7 +2420,7 @@ function liensEnvoi(p, pourMoi) { // boutons qui préparent le message dans la m
     (telSMS(p.tel) ? `<a class="btn" ${id} data-canal="SMS" href="sms:${encodeURIComponent(telSMS(p.tel))}?&amp;body=${encodeURIComponent(smsAppli())}">${pourMoi ? 'Me l\'envoyer par SMS' : 'Envoyer par SMS'}</a>` : '');
 }
 const etapesInstall = () => `<ol class="petit" style="margin:8px 0 0;padding-left:20px"><li><b>Android (Chrome) :</b> ouvrir le lien, menu ⋮, « Ajouter à l'écran d'accueil ».</li><li><b>iPhone (Safari) :</b> ouvrir le lien, bouton Partager, « Sur l'écran d'accueil ».</li></ol>`;
-async function noterEnvoi(id, canal) { const p = proprio(id); if (!p || S.lecture) return; await sauver('proprietaires', Object.assign({}, p, { lienAppliLe: auj(), lienAppliPar: canal })); }
+async function noterEnvoi(id, canal) { const p = proprio(id); if (!p || S.lecture || CLIENT()) return; await sauver('proprietaires', Object.assign({}, p, { lienAppliLe: auj(), lienAppliPar: canal })); }
 document.addEventListener('click', e => { const a = e.target.closest('a[data-envoi]'); if (a) setTimeout(() => action(() => noterEnvoi(a.dataset.envoi, a.dataset.canal)), 300); }); // le lien s'ouvre normalement ; on note seulement l'envoi
 
 A.lienAppli = d => {
@@ -2750,9 +2750,9 @@ function carteNuage() {
   return `<section class="carte" id="carteNuage"><header><h2>Synchronisation et accès</h2>${pill(texteSynchro(), !e.enLigne || e.attente ? 'or' : 'ok')}</header>
     <p>Les données sont enregistrées dans Firebase et se synchronisent toutes seules entre les appareils connectés. Sans connexion, l'application continue de fonctionner : les saisies partent au retour du réseau.</p>
     <dl class="fiche"><dt>Compte connecté</dt><dd>${esc(e.email)}</dd><dt>Projet Firebase</dt><dd>${esc(e.projet)}</dd>${e.persistant ? '' : '<dt>Hors connexion</dt><dd>Indisponible dans ce navigateur (navigation privée ?)</dd>'}</dl>
-    ${dem.length ? `<h3>Demandes d'accès</h3><ul class="liste">${dem.map(q => `<li><div><b>${esc(q.nom || 'Sans nom')}</b> · ${esc(q.email)}<br><span class="doux petit">Demande du ${fQuand(q.quand)}</span></div><span class="actions">${btn('Autoriser', 'autoriserAcces', `data-id="${esc(q.id)}"`, 'primaire mini')}${btn('Refuser', 'refuserAcces', `data-id="${esc(q.id)}"`, 'mini')}</span></li>`).join('')}</ul>` : ''}
-    <h3>Personnes autorisées</h3><ul class="liste">${acces.map(a => `<li><div><b>${esc(a.nom || a.email)}</b>${a.nom ? ' · ' + esc(a.email) : ''}${a.id === e.uid ? ' ' + pill('vous', 'info') : ''}</div>${a.id === e.uid ? '' : `<button type="button" class="lien petit" data-a="retirerAcces" data-id="${esc(a.id)}">Retirer</button>`}</li>`).join('') || '<li class="vide">Liste en cours de chargement…</li>'}</ul>
-    <p class="petit doux">Pour ajouter quelqu'un : la personne ouvre l'application, choisit « Créer mon compte », puis vous l'autorisez ici.</p>
+    ${dem.length ? `<h3>Demandes d'accès</h3><ul class="liste">${dem.map(q => `<li><div><b>${esc(q.nom || 'Sans nom')}</b> · ${esc(q.email)}<br><span class="doux petit">Demande du ${fQuand(q.quand)}</span></div><span class="actions">${btn('Espace client', 'autoriserClient', `data-id="${esc(q.id)}"`, 'primaire mini')}${btn('Gestion de l\'écurie', 'autoriserAcces', `data-id="${esc(q.id)}"`, 'mini')}${btn('Refuser', 'refuserAcces', `data-id="${esc(q.id)}"`, 'mini')}</span></li>`).join('')}</ul>` : ''}
+    <h3>Personnes autorisées</h3><ul class="liste">${acces.map(a => `<li><div><b>${esc(a.nom || a.email)}</b>${a.nom ? ' · ' + esc(a.email) : ''}${a.id === e.uid ? ' ' + pill('vous', 'info') : ''}<br><span class="doux petit">${esc(texteRole(a))}</span></div>${a.id === e.uid ? '' : `<button type="button" class="lien petit" data-a="retirerAcces" data-id="${esc(a.id)}">Retirer</button>`}</li>`).join('') || '<li class="vide">Liste en cours de chargement…</li>'}</ul>
+    <p class="petit doux">Pour ajouter quelqu'un : la personne ouvre l'application, choisit « Créer mon compte », puis vous l'autorisez ici. « Espace client » la relie à sa fiche de propriétaire ou de pensionnaire : elle ne verra que ses chevaux, leurs soins, ses factures, les réservations et les cours. « Gestion de l'écurie » donne accès à tout.</p>
     <div class="actions">${btn('Exporter les données', 'sauvegarde')}${btn('Importer des données', 'importer')}${btn('Se déconnecter', 'deconnexion')}<input type="file" id="importFichier" accept=".json,.html,application/json,text/html" hidden></div></section>`;
 }
 
@@ -2803,7 +2803,7 @@ if (VERSION_APP) {
 // Sont gardés : les sept derniers jours et la sauvegarde la plus récente d'il y a une semaine ou plus. On y trouve donc toujours le jour, la veille et la semaine d'avant.
 const SAUV = { lance: false, dossier: null, permis: '', enCours: false, fichiers: [], dernier: 0, err: '', empreinte: '' };
 const RE_SAUV = /^Ecurie-sauvegarde-(\d{4}-\d{2}-\d{2})\.json$/;
-const sauvPossible = () => typeof window.showDirectoryPicker === 'function' && !!window.indexedDB;
+const sauvPossible = () => typeof window.showDirectoryPicker === 'function' && !!window.indexedDB && !CLIENT();
 function sauvBase() { return new Promise((ok, ko) => { const r = indexedDB.open('balmon-sauvegarde', 1); r.onupgradeneeded = () => r.result.createObjectStore('reglages'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); }
 async function sauvMemo(cle, val) { // lecture si val est absent, effacement si null, écriture sinon
   const b = await sauvBase();
@@ -2846,6 +2846,7 @@ A.sauvAutoriser = async () => { if (!SAUV.dossier) return; try { SAUV.permis = a
 A.sauvMaintenant = async () => { await sauvFaire(true); if (!SAUV.err && SAUV.permis === 'granted') toast('Sauvegarde faite.'); };
 A.sauvArreter = () => confirmer('Arrêter la sauvegarde automatique ?', 'Les fichiers déjà enregistrés restent dans le dossier.', 'Arrêter', async () => { SAUV.dossier = null; SAUV.fichiers = []; SAUV.permis = ''; try { await sauvMemo('dossier', null); } catch (e) { /* déjà oublié */ } planRender(); });
 function bandeauSauv() {
+  if (CLIENT()) return '';
   if (S.pret && db && !SAUV.lance) sauvLancer();
   if (!SAUV.dossier) return '';
   if (SAUV.permis && SAUV.permis !== 'granted') return `<div class="bandeau" id="bandeauSauv"><span><b>La sauvegarde automatique attend votre accord.</b> Le navigateur redemande l'autorisation d'écrire dans le dossier « ${esc(SAUV.dossier.name)} ».</span><span class="actions">${btn('Autoriser', 'sauvAutoriser', '', 'primaire')}</span></div>`;
@@ -2914,7 +2915,7 @@ function fichePens(p) {
   };
   return `<div><button type="button" class="lien" data-a="fermerFiche">← Tous les pensionnaires</button></div>` +
     entete(p.nom, pill('Pensionnaire', 'info') + ' ' + (s > 0 ? pill('Reste dû ' + eur(s), 'warn') : pill('À jour de ses règlements', 'ok')), btn("Lien de l'application", 'lienAppli', `data-id="${id}"`) + btn('Modifier', 'formPens', `data-id="${id}"`)) +
-    `<div class="deux"><section class="carte"><h2>Coordonnées</h2><dl class="fiche">${dd('Adresse', [p.adresse, [p.cp, p.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${dd('Téléphone', p.tel)}${dd('E-mail', p.email)}${dd("Contact d'urgence", p.urgence)}${dd('Règlement habituel', p.reglement)}<dt>Code sellerie</dt><dd>${p.codeSellerie ? `<b class="num code">${esc(p.codeSellerie)}</b>${p.sellerie ? ' · ' + esc(p.sellerie) : ''}` : `<button type="button" class="lien" data-a="formPens" data-id="${id}">À attribuer</button>`}</dd>${dd('Application mobile', urlAppli() ? etatLienAppli(p) : "Adresse de l'application pas encore renseignée")}${dd('Notes', p.notes)}</dl></section>
+    `<div class="deux"><section class="carte"><h2>Coordonnées</h2><dl class="fiche">${dd('Adresse', [p.adresse, [p.cp, p.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${dd('Téléphone', p.tel)}${dd('E-mail', p.email)}${dd("Contact d'urgence", p.urgence)}${dd('Règlement habituel', p.reglement)}<dt>Code sellerie</dt><dd>${p.codeSellerie ? `<b class="num code">${esc(p.codeSellerie)}</b>${p.sellerie ? ' · ' + esc(p.sellerie) : ''}` : `<button type="button" class="lien" data-a="formPens" data-id="${id}">À attribuer</button>`}</dd>${ddCompte(p)}${dd('Application mobile', urlAppli() ? etatLienAppli(p) : "Adresse de l'application pas encore renseignée")}${dd('Notes', p.notes)}</dl></section>
     <section class="carte"><header><h2>Chevaux montés</h2>${btn('Ajouter un cheval', 'formMonte', `data-id="${id}"`, 'mini')}</header>${(p.montes || []).length ? `<ul class="liste">${(p.montes || []).map(ligneMonte).join('')}</ul>` : '<p class="vide">Aucun cheval. Ajoutez celui qu\'il monte.</p>'}
     <p class="petit doux">La contrepartie, et un éventuel partage des frais, se règlent directement entre le propriétaire et le pensionnaire : l'écurie ne les facture pas. Seuls les cours du pensionnaire lui sont facturés.</p></section></div>
     <section class="carte"><h2>Cours à venir</h2>${cours.length ? `<ul class="liste">${cours.map(k => `<li><div><b>${esc(k.titre)}</b> · <span style="text-transform:capitalize">${ligneCours(k)}</span> · ${esc(nomCheval(k.inscrits.find(i => i.clientId === p.id).chevalId))}</div>${btn('Voir', 'voirCours', `data-id="${esc(k.id)}"`, 'mini')}</li>`).join('')}</ul>` : '<p class="vide">Aucun cours à venir. On l\'inscrit depuis la page Cours collectifs ou depuis son espace client.</p>'}</section>
@@ -3008,6 +3009,81 @@ function clientsSellerieZone(nom) { // fiche d'une sellerie sur le plan
   return { html: `<p><b>${gens.length} client${gens.length > 1 ? 's' : ''}</b> dans cette sellerie.</p>${gens.length ? `<ul class="liste">${gens.map(p => `<li><div><button type="button" class="lien" data-a="ouvrirProprio" data-id="${esc(p.id)}">${esc(p.nom)}</button>${estPens(p) ? ' ' + pill('Pensionnaire', 'info') : ''}</div><span class="num">${esc(p.codeSellerie || '')}</span></li>`).join('')}</ul>` : ''}`, pied: btn('Liste des clients', 'voirSellerie', `data-v="${esc(n)}"`) };
 }
 A.voirSellerie = d => { if (formCourant) fermerForm(); ui.sellerie = d.v; location.hash = 'selleries'; };
+
+// ================= Comptes clients (application hébergée) =================
+// Un propriétaire ou un pensionnaire crée son compte dans l'application ; l'écurie le relie à sa fiche (Réglages, Synchronisation et accès).
+// Il ne voit alors que son espace : ses chevaux, leurs soins, ses factures, les réservations et les cours. Les règles Firestore en sont la garantie.
+// Pour que ces règles puissent vérifier l'accès, l'application de gestion écrit sur chaque cheval, soin et demande la liste des clients concernés (clientIds),
+// et recopie dans config/public la partie des réglages utile aux clients (sans les charges ni les prix du marché).
+const CLIENT = () => NUAGE && window.claude.etat().role === 'client';
+const monClient = () => NUAGE ? window.claude.etat().clientId || '' : '';
+const ONGLETS_CLIENT = ['reserver', 'cours', 'soins', 'factures', 'cameras', 'appli'];
+
+async function demarrerClient(minuterie) {
+  const cid = monClient(), attendus = ['config', 'moi', 'chevaux', 'soins', 'demandes', 'factures', 'reservations', 'cours', 'cameras'];
+  ui.vue = 'espace-client'; ui.client = cid; ui.modeClient = true; if (!ONGLETS_CLIENT.includes(ui.ongletClient)) ui.ongletClient = 'reserver';
+  S.plan = null;
+  const recu = k => { S.recu[k] = true; if (!S.pret && attendus.every(x => S.recu[x])) { S.pret = true; clearTimeout(minuterie); } planRender(); };
+  const panne = e => { toast(msgErr(e), 'crit'); if (!S.pret) { S.pret = true; clearTimeout(minuterie); planRender(); } };
+  const liste = (c, q, cle) => q.onSnapshot(s => { S[c] = s.docs.map(x => Object.assign({ id: x.id }, x.data())); recu(cle || c); }, panne);
+  db.doc('config/public').onSnapshot(s => { S.config = s.exists ? s.data() : null; _C = null; recu('config'); }, panne);
+  db.doc('proprietaires/' + cid).onSnapshot(s => { S.proprietaires = s.exists ? [Object.assign({ id: cid }, s.data())] : []; recu('moi'); }, panne);
+  const limite = plusJours(auj(), -45);
+  liste('chevaux', db.collection('chevaux').where('clientIds', 'array-contains', cid));
+  liste('soins', db.collection('soins').where('clientIds', 'array-contains', cid));
+  liste('demandes', db.collection('demandes').where('clientIds', 'array-contains', cid));
+  liste('factures', db.collection('factures').where('proprietaireId', '==', cid));
+  liste('reservations', db.collection('reservations').where('date', '>=', limite));
+  liste('cours', db.collection('cours').where('date', '>=', limite));
+  liste('cameras', db.collection('cameras').where('visibilite', '==', 'tous'));
+}
+A.deconnexionClient = () => confirmer('Se déconnecter ?', "Il faudra saisir à nouveau l'adresse et le mot de passe sur cet appareil.", 'Se déconnecter', async () => { await window.claude.deconnecter(); });
+
+// ---- Côté écurie : liste des clients de chaque cheval, réglages publics
+const clientsDuCheval = c => Array.from(new Set([c.proprietaireId].concat(pensionnaires().filter(p => (p.montes || []).some(m => m.chevalId === c.id && (!m.jusquA || m.jusquA >= auj()))).map(p => p.id)).filter(Boolean))).sort();
+const memeListe = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
+function configPublique() {
+  const c = S.config || {}, o = {};
+  Object.keys(c).forEach(k => { if (k !== 'charges' && k !== 'modif') o[k] = c[k]; });
+  if (o.pensions) o.pensions = o.pensions.map(p => { const x = Object.assign({}, p); delete x.marche; delete x.rations; return x; });
+  return propre(o);
+}
+let _synchroClients = false, _publicLu = false, _public = null;
+async function synchroClients() {
+  if (_synchroClients || !db || !S.pret || CLIENT() || S.lecture) return; _synchroClients = true;
+  try {
+    let n = 0; const ids = {};
+    for (const c of S.chevaux) { const l = clientsDuCheval(c); ids[c.id] = l; if (!memeListe(l, c.clientIds)) { await sauver('chevaux', Object.assign({}, c, { clientIds: l })); n++; } }
+    for (const col of ['soins', 'demandes']) for (const x of S[col]) { const l = ids[x.chevalId]; if (l && !memeListe(l, x.clientIds)) { await sauver(col, Object.assign({}, x, { clientIds: l })); n++; } }
+    if (_publicLu && S.config) { const p = configPublique(), a = Object.assign({}, _public || {}); delete a.modif; if (JSON.stringify(p) !== JSON.stringify(a)) { await essai(() => db.doc('config/public').set(Object.assign({}, p, { modif: Date.now() }))); _public = p; n++; } }
+    if (n) console.info(`Accès des clients mis à jour (${n}).`);
+  } catch (e) { console.warn('Accès des clients', e); }
+  _synchroClients = false;
+}
+function suivreClients() { // lancé au démarrage de l'application de gestion hébergée
+  db.doc('config/public').onSnapshot(s => { _public = s.exists ? s.data() : null; _publicLu = true; }, () => { _publicLu = true; });
+  setInterval(synchroClients, 6000); setTimeout(synchroClients, 2500);
+}
+
+// ---- Relier un compte à une fiche client
+const accesDuClient = id => (S.acces || []).find(a => a.role === 'client' && a.clientId === id);
+const texteRole = a => a.role === 'client' ? `Client : ${nomProprio(a.clientId)}${estPens(proprio(a.clientId)) ? ' (pensionnaire)' : ''}` : 'Gestion de l\'écurie';
+A.autoriserClient = d => {
+  const q = (S.inscriptions || []).find(x => x.id === d.id); if (!q) return;
+  const tous = tri(S.proprietaires, p => (estPens(p) ? '1' : '0') + min(p.nom)), parMail = tous.find(p => p.email && min(p.email).trim() === min(q.email).trim());
+  ouvrirForm({
+    titre: 'Ouvrir un espace client', ok: 'Relier et autoriser', intro: `Compte ${q.email}${q.nom ? ' (' + q.nom + ')' : ''}. Il ne verra que l'espace de la fiche choisie : ses chevaux, leurs soins, ses factures, les réservations et les cours.`,
+    champs: [{ n: 'clientId', label: 'Fiche du client', type: 'select', req: true, plein: true, val: parMail ? parMail.id : '', options: [['', '— choisir —']].concat(tous.map(p => [p.id, `${p.nom} · ${estPens(p) ? 'pensionnaire' : 'propriétaire'}${p.email ? ' · ' + p.email : ''}${accesDuClient(p.id) ? ' · a déjà un compte' : ''}`])), aide: parMail ? 'Fiche trouvée grâce à l\'adresse e-mail.' : 'Aucune fiche n\'a cette adresse e-mail : vérifiez qu\'il s\'agit bien de la bonne personne.' }],
+    onOk: async v => {
+      const p = proprio(v.clientId); if (!p) throw new Error('Choisissez la fiche du client.');
+      await db.doc('acces/' + q.id).set({ email: q.email || '', nom: q.nom || p.nom, role: 'client', clientId: p.id, depuis: auj(), par: etatNuage().email });
+      await db.doc('inscriptions/' + q.id).delete(); await synchroClients();
+      toast(`${p.nom} peut maintenant ouvrir son espace client.`);
+    }
+  });
+};
+
+const ddCompte = p => NUAGE && !CLIENT() ? `<dt>Compte client</dt><dd>${accesDuClient(p.id) ? esc(accesDuClient(p.id).email) : '<span class="doux">Pas encore créé</span>'}</dd>` : '';
 
 // ================= Soins et santé =================
 VUES.soins = ['Soins et santé', function () {
@@ -3350,6 +3426,7 @@ document.addEventListener('submit', e => {
   Promise.resolve().then(() => def.onOk(v)).then(() => { if (formCourant === def) fermerForm(); }, err => { console.error(err); if (b) b.disabled = false; erreurForm(err); });
 });
 function lireHash() {
+  if (CLIENT()) { ui.vue = 'espace-client'; ui.client = monClient(); ui.modeClient = true; return; }
   const h = location.hash.slice(1);
   if (h.indexOf('ecran-') === 0) { ui.vue = 'ecran'; ui.ecran = h.slice(6); }
   else if (VUES[h] && h !== 'ecran' && h !== ui.vue) { ui.vue = h; ui.cheval = null; ui.proprio = null; }
@@ -3367,6 +3444,7 @@ async function demarrer(memo) {
   try { d = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { d = null; }
   if (!d) { S.pret = true; clearTimeout(minuterie); render(); return; }
   db = d;
+  if (CLIENT()) { demarrerClient(minuterie); return; } // compte client : seulement son espace
   const recu = k => { S.recu[k] = true; if (!S.pret && Object.keys(S.recu).length === COLS.length + 2) { S.pret = true; clearTimeout(minuterie); } planRender(); };
   const panne = e => { toast(msgErr(e), 'crit'); if (!S.pret) { S.pret = true; clearTimeout(minuterie); planRender(); } };
   db.doc('config/main').onSnapshot(s => { S.config = s.exists ? s.data() : null; _C = null; recu('config'); }, panne);
@@ -3374,7 +3452,7 @@ async function demarrer(memo) {
   db.doc('config/corbeille').onSnapshot(s => { S.corbeille = s.exists ? (s.data().l || []) : []; }, () => {});
   const limite = plusJours(auj(), -45);
   COLS.forEach(c => (c === 'reservations' || c === 'cours' ? db.collection(c).where('date', '>=', limite) : db.collection(c)).onSnapshot(s => { S[c] = s.docs.map(x => Object.assign({ id: x.id }, x.data())); recu(c); }, panne));
-  if (NUAGE) { db.collection('acces').onSnapshot(s => { S.acces = s.docs.map(x => Object.assign({ id: x.id }, x.data())); planRender(); }, () => {}); db.collection('inscriptions').onSnapshot(s => { S.inscriptions = s.docs.map(x => Object.assign({ id: x.id }, x.data())); planRender(); }, () => {}); }
+  if (NUAGE) { db.collection('acces').onSnapshot(s => { S.acces = s.docs.map(x => Object.assign({ id: x.id }, x.data())); planRender(); }, () => {}); db.collection('inscriptions').onSnapshot(s => { S.inscriptions = s.docs.map(x => Object.assign({ id: x.id }, x.data())); planRender(); }, () => {}); suivreClients(); }
   try { const u = await window.claude.use('user'); const peut = u && u.can ? await u.can('data.write') : null; if (peut === false) { S.lecture = true; planRender(); } } catch (e) { /* droit inconnu : on laisse les champs actifs */ }
 }
 const chaud = window.claude && window.claude.hot;
