@@ -315,7 +315,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 </div>
 <div id="modale" hidden></div>
 <div id="toasts" aria-live="polite"></div>
-<script>window.BALMON_VERSION = "2026-11-30T16:23";</script>
+<script>window.BALMON_VERSION = "2026-11-30T20:01";</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
@@ -910,7 +910,7 @@ const COLS = ['chevaux', 'proprietaires', 'factures', 'soins', 'agenda', 'consos
 const S = { pret: false, lent: false, config: null, plan: null, corbeille: [], recu: {}, lecture: false };
 COLS.forEach(c => { S[c] = []; });
 const ui = {
-  vue: 'tableau-de-bord', cheval: null, proprio: null, qChevaux: '', fPension: '', fStatut: 'presents', qProprios: '',
+  vue: 'tableau-de-bord', cheval: null, proprio: null, qChevaux: '', fPension: '', fStatut: 'presents', qProprios: '', qPens: '',
   periode: auj().slice(0, 7), fFact: 'toutes', ongletSoins: 'echeances', fSoin: '', semaine: lundi(auj()), ongletReg: 'mouvements',
   jour: auj(), jourClient: auj(), client: null, ongletClient: 'reserver', modeClient: false,
   menus: {}, dernier: {}, planEdition: false, planNiveau: null, planVue: {}, calques: { limites: true, parcelles: false, zones: true, camera: true, eau: true, reseau: true, securite: true }
@@ -1108,33 +1108,36 @@ function stocksBas() {
 // Lignes à facturer pour une période (AAAA-MM), par propriétaire non encore facturé
 function projetFactures(periode) {
   const a = periode.split('-').map(Number), nbJ = new Date(a[0], a[1], 0).getDate();
-  const debut = periode + '-01', fin = periode + '-' + pad(nbJ), projets = [];
-  let deja = 0;
-  S.proprietaires.forEach(p => {
-    const lignes = [], consoIds = [];
-    const siens = S.chevaux.filter(c => c.proprietaireId === p.id);
-    const fait = S.factures.some(f => f.proprietaireId === p.id && f.periode === periode && f.type === 'pension');
-    if (fait) deja++;
-    else siens.forEach(c => {
-      const pe = pension(c.pensionId); if (!pe) return;
-      if ((c.dateEntree || '0') > fin) return;
-      if (c.statut === 'parti' && (c.dateSortie || '') < debut) return;
-      const d1 = c.dateEntree && c.dateEntree > debut ? c.dateEntree : debut;
-      const d2 = c.statut === 'parti' && c.dateSortie && c.dateSortie < fin ? c.dateSortie : fin;
-      const j = ecart(d1, d2) + 1; if (j <= 0) return;
-      const partiel = j < nbJ;
-      lignes.push({ libelle: `${pe.nom} – ${c.nom} (${fMois(periode)}${partiel ? `, du ${d1.slice(8)} au ${d2.slice(8)} : ${j}/${nbJ} jours` : ''})`, qte: 1, pu: partiel ? arr2(pe.tarif * j / nbJ) : +pe.tarif, tva: +pe.tva || 0, chevalId: c.id });
-      if (c.statut !== 'parti') (c.forfaits || []).forEach(id => { const pr = prestation(id); if (pr) lignes.push({ libelle: `${pr.nom} – ${c.nom} (${fMois(periode)})`, qte: 1, pu: +pr.prix, tva: +pr.tva || 0, chevalId: c.id }); });
+  const debut = periode + '-01', fin = periode + '-' + pad(nbJ), lots = {};
+  const fait = id => S.factures.some(f => f.proprietaireId === id && f.periode === periode && f.type === 'pension');
+  const lot = id => lots[id] || (lots[id] = { lignes: [], consoIds: [] });
+  // Pension et forfaits de chaque cheval : au propriétaire, moins la part des frais de ses pensionnaires, facturée à chacun d'eux
+  S.chevaux.forEach(c => {
+    const p = proprio(c.proprietaireId); if (!p || estPens(p)) return;
+    const pe = pension(c.pensionId); if (!pe) return;
+    if ((c.dateEntree || '0') > fin) return;
+    if (c.statut === 'parti' && (c.dateSortie || '') < debut) return;
+    const d1 = c.dateEntree && c.dateEntree > debut ? c.dateEntree : debut;
+    const d2 = c.statut === 'parti' && c.dateSortie && c.dateSortie < fin ? c.dateSortie : fin;
+    const j = ecart(d1, d2) + 1; if (j <= 0) return;
+    const partiel = j < nbJ, base = [{ libelle: `${pe.nom} – ${c.nom} (${fMois(periode)}${partiel ? `, du ${d1.slice(8)} au ${d2.slice(8)} : ${j}/${nbJ} jours` : ''})`, qte: 1, pu: partiel ? arr2(pe.tarif * j / nbJ) : +pe.tarif, tva: +pe.tva || 0, chevalId: c.id }];
+    if (c.statut !== 'parti') (c.forfaits || []).forEach(id => { const pr = prestation(id); if (pr) base.push({ libelle: `${pr.nom} – ${c.nom} (${fMois(periode)})`, qte: 1, pu: +pr.prix, tva: +pr.tva || 0, chevalId: c.id }); });
+    // Si le propriétaire a déjà sa facture du mois, ses pensionnaires ne sont pas facturés pour ce cheval : le cheval serait facturé deux fois.
+    const parts = fait(p.id) ? [] : pensDuCheval(c.id, d1, d2).filter(x => +x.m.part > 0 && !fait(x.p.id));
+    base.forEach(l => {
+      let reste = l.pu;
+      parts.forEach(x => { const pu = arr2(l.pu * x.m.part / 100); reste = arr2(reste - pu); if (pu) lot(x.p.id).lignes.push(Object.assign({}, l, { libelle: `Part de frais ${fPart(x.m.part)} : ${l.libelle}`, pu })); });
+      if (!fait(p.id) && (reste || !parts.length)) lot(p.id).lignes.push(parts.length ? Object.assign({}, l, { libelle: `${l.libelle}, part propriétaire ${fPart(100 - somme(parts, x => +x.m.part))}`, pu: reste }) : l);
     });
-    const ids = new Set(siens.map(c => c.id));
-    S.consos.filter(k => ids.has(k.chevalId) && !k.factureId && k.date <= fin).forEach(k => {
-      lignes.push({ libelle: `${k.libelle} – ${nomCheval(k.chevalId)} (${fDate(k.date)})`, qte: +k.qte || 1, pu: +k.prix || 0, tva: +k.tva || 0, chevalId: k.chevalId });
-      consoIds.push(k.id);
-    });
-    if (lignes.length) projets.push({ p, lignes, consoIds, avecPension: !fait, total: arr2(somme(lignes, l => l.qte * l.pu)) });
   });
-  const sansProprio = presents().filter(c => !proprio(c.proprietaireId));
-  return { projets: tri(projets, x => min(x.p.nom)), sansProprio, deja };
+  // Prestations en attente : au cavalier qui les a prises (cours d'un pensionnaire), sinon au propriétaire du cheval
+  S.consos.filter(k => !k.factureId && k.date <= fin).forEach(k => {
+    const qui = k.clientId && proprio(k.clientId) ? k.clientId : (cheval(k.chevalId) || {}).proprietaireId; if (!proprio(qui)) return;
+    const l = lot(qui); l.lignes.push({ libelle: `${k.libelle} – ${nomCheval(k.chevalId)} (${fDate(k.date)})`, qte: +k.qte || 1, pu: +k.prix || 0, tva: +k.tva || 0, chevalId: k.chevalId }); l.consoIds.push(k.id);
+  });
+  const projets = Object.keys(lots).filter(id => lots[id].lignes.length).map(id => ({ p: proprio(id), lignes: lots[id].lignes, consoIds: lots[id].consoIds, avecPension: !fait(id), total: arr2(somme(lots[id].lignes, l => l.qte * l.pu)) }));
+  const sansProprio = presents().filter(c => !proprio(c.proprietaireId)), deja = S.proprietaires.filter(p => fait(p.id)).length;
+  return { projets: tri(projets, x => (estPens(x.p) ? '1' : '0') + min(x.p.nom)), sansProprio, deja };
 }
 function numeroMax() {
   const an = auj().slice(0, 4); let m = 0;
@@ -1161,7 +1164,7 @@ const VUES = {};
 const MENUS = [
   { id: 'accueil', nom: 'Accueil', ic: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', vues: ['tableau-de-bord', 'planning'] },
   { id: 'chevaux', nom: 'Chevaux', ic: '<path d="M8 3H5.5v9.5a6.5 6.5 0 0 0 13 0V3H16v9.5a4 4 0 0 1-8 0z"/>', vues: ['chevaux', 'soins', 'demandes', 'hebergement', 'registre'] },
-  { id: 'clients', nom: 'Clients', ic: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.3c2.1.8 3.5 2.9 3.5 5.7"/>', vues: ['proprietaires', 'reservations', 'cours', 'espace-client'] },
+  { id: 'clients', nom: 'Clients', ic: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.3c2.1.8 3.5 2.9 3.5 5.7"/>', vues: ['proprietaires', 'pensionnaires', 'reservations', 'cours', 'espace-client'] },
   { id: 'site', nom: 'Le site', ic: '<path d="M12 21s7-6.1 7-11.5a7 7 0 0 0-14 0C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', vues: ['plan', 'cameras', 'energie', 'stocks'] },
   { id: 'gestion', nom: 'Gestion', ic: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>', vues: ['facturation', 'tarifs', 'finances'] },
   { id: 'reglages', nom: 'Réglages', ic: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>', vues: ['reglages'] }
@@ -1322,6 +1325,7 @@ function ficheCheval(c) {
         <dt>Propriétaire</dt><dd>${p ? `<button type="button" class="lien" data-a="ouvrirProprio" data-id="${esc(p.id)}">${esc(p.nom)}</button>${p.tel ? ` · ${esc(p.tel)}` : ''}` : '<span class="doux">À renseigner</span>'}</dd>
         <dt>Pension</dt><dd>${pe ? `${esc(pe.nom)} · <span class="num">${eur0(pe.tarif)}</span> TTC par mois` : '<span class="doux">—</span>'}</dd>
         <dt>Hébergement</dt><dd>${parti ? '<span class="doux">—</span>' : `${[lg && esc(lg.nom), dehors(c) && esc(dehors(c).nom + (dehors(c).abri ? ' (' + dehors(c).abri.nom + ')' : ''))].filter(Boolean).join(' · ') || '<span class="doux">À attribuer</span>'} <button type="button" class="lien petit" data-a="placerCheval" data-id="${esc(c.id)}">Changer</button>`}</dd>
+        <dt>Pensionnaires</dt><dd>${pensHTML(c) || '<span class="doux">Aucun</span>'}</dd>
         <dt>Forfaits</dt><dd>${forf.length ? forf.map(f => `${esc(f.nom)} (${eur0(f.prix)})`).join(', ') : '<span class="doux">Aucun</span>'}</dd>
         <dt>Ration du jour</dt><dd>${rations.length ? esc(rations.join(', ')) : '<span class="doux">—</span>'}</dd>
         ${dd("Date d'entrée", c.dateEntree ? fDate(c.dateEntree) : '')}${dd('Vétérinaire', c.veterinaire)}${dd('Maréchal', c.marechal)}</dl></section>
@@ -1343,7 +1347,7 @@ A.formCheval = d => {
   ouvrirForm({
     titre: ex ? 'Modifier ' + c.nom : 'Nouveau cheval', large: true, champs: [
       { n: 'nom', label: 'Nom', req: true, val: c.nom },
-      { n: 'proprietaireId', label: 'Propriétaire', type: 'select', val: c.proprietaireId, options: [['', '— à renseigner —']].concat(tri(S.proprietaires, p => min(p.nom)).map(p => [p.id, p.nom])), aide: 'Créez d\'abord le propriétaire s\'il n\'est pas dans la liste.' },
+      { n: 'proprietaireId', label: 'Propriétaire', type: 'select', val: c.proprietaireId, options: [['', '— à renseigner —']].concat(tri(proprietairesSeuls().concat(c.proprietaireId && estPens(proprio(c.proprietaireId)) ? [proprio(c.proprietaireId)] : []), p => min(p.nom)).map(p => [p.id, p.nom])), aide: 'Créez d\'abord le propriétaire s\'il n\'est pas dans la liste.' },
       { n: 'pensionId', label: 'Type de pension', type: 'select', val: c.pensionId, options: [['', '— à choisir —']].concat(cf.pensions.map(p => [p.id, `${p.nom} · ${eur0(p.tarif)}`])) },
     ].concat(champsPlaces(c), [
       { n: 'forfaits', label: 'Forfaits facturés chaque mois en plus de la pension', type: 'checks', val: c.forfaits || [], options: cf.prestations.filter(p => p.mensuel).map(p => [p.id, `${p.nom} · ${eur0(p.prix)}`]) },
@@ -1407,10 +1411,10 @@ A.supprConso = d => action(() => effacer('consos', d.id));
 // ================= Propriétaires =================
 const soldeProprio = id => arr2(somme(S.factures.filter(f => f.proprietaireId === id), f => totaux(f).reste));
 VUES.proprietaires = ['Propriétaires', function () {
-  if (ui.proprio && proprio(ui.proprio)) return ficheProprio(proprio(ui.proprio));
+  if (ui.proprio && proprio(ui.proprio) && !estPens(proprio(ui.proprio))) return ficheProprio(proprio(ui.proprio));
   ui.proprio = null;
-  const q = min(ui.qProprios), l = tri(S.proprietaires.filter(p => !q || min(p.nom + ' ' + (p.ville || '') + ' ' + (p.email || '')).includes(q)), p => min(p.nom));
-  return entete('Propriétaires', `${S.proprietaires.length} clients. Chaque propriétaire reçoit une facture par mois pour l'ensemble de ses chevaux.`, btn('Nouveau propriétaire', 'formProprio', '', 'primaire')) +
+  const q = min(ui.qProprios), l = tri(proprietairesSeuls().filter(p => !q || min(p.nom + ' ' + (p.ville || '') + ' ' + (p.email || '')).includes(q)), p => min(p.nom));
+  return entete('Propriétaires', `${proprietairesSeuls().length} propriétaires. Chaque propriétaire reçoit une facture par mois pour l'ensemble de ses chevaux.`, btn('Nouveau propriétaire', 'formProprio', '', 'primaire')) +
     `<section class="carte"><div class="filtres"><input type="search" id="q_proprios" data-f="qProprios" placeholder="Nom, ville, e-mail" value="${esc(ui.qProprios)}" aria-label="Rechercher un propriétaire"></div>
     <div class="defile"><table><thead><tr><th>Nom</th><th>Téléphone</th><th>E-mail</th><th>Chevaux</th><th>Sellerie</th><th class="d">Reste dû</th></tr></thead><tbody>
     ${l.map(p => { const ch = S.chevaux.filter(c => c.proprietaireId === p.id && c.statut !== 'parti'), s = soldeProprio(p.id); return `<tr data-a="ouvrirProprio" data-id="${esc(p.id)}" tabindex="0"><td><b>${esc(p.nom)}</b>${p.exemple ? ' ' + pill('Exemple', 'or') : ''}</td><td class="num">${esc(p.tel) || '<span class="doux">—</span>'}</td><td>${esc(p.email) || '<span class="doux">—</span>'}</td><td>${ch.map(c => esc(c.nom)).join(', ') || '<span class="doux">Aucun</span>'}</td><td class="num">${p.codeSellerie ? `<b>${esc(p.codeSellerie)}</b>${p.sellerie ? ` <span class="doux petit">${esc(p.sellerie)}</span>` : ''}` : '<span class="doux">—</span>'}</td><td class="d num">${s > 0 ? `<b>${eur(s)}</b>` : '<span class="doux">0 €</span>'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="vide">Aucun propriétaire. Ajoutez le premier avec le bouton ci-dessus.</td></tr>'}
@@ -1422,10 +1426,10 @@ function ficheProprio(p) {
   return `<div><button type="button" class="lien" data-a="fermerFiche">← Tous les propriétaires</button></div>` +
     entete(p.nom, (p.exemple ? pill('Exemple', 'or') + ' ' : '') + (s > 0 ? pill('Reste dû ' + eur(s), 'warn') : pill('À jour de ses règlements', 'ok')), btn("Lien de l'application", 'lienAppli', `data-id="${esc(p.id)}"`) + btn('Modifier', 'formProprio', `data-id="${esc(p.id)}"`)) +
     `<div class="deux"><section class="carte"><h2>Coordonnées</h2><dl class="fiche">${dd('Adresse', [p.adresse, [p.cp, p.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${dd('Téléphone', p.tel)}${dd('E-mail', p.email)}${dd("Contact d'urgence", p.urgence)}${dd('Règlement habituel', p.reglement)}<dt>Code sellerie</dt><dd>${p.codeSellerie ? `<b class="num code">${esc(p.codeSellerie)}</b>${p.sellerie ? ' · ' + esc(p.sellerie) : ''}${memeCode(p).length ? ' ' + pill('Même code que ' + memeCode(p).map(q => q.nom).join(', '), 'or') : ''}` : `<button type="button" class="lien" data-a="formProprio" data-id="${esc(p.id)}">À attribuer</button>`}</dd>${dd('Application mobile', urlAppli() ? etatLienAppli(p) : 'Adresse de l\'application pas encore renseignée')}${dd('Notes', p.notes)}</dl></section>
-    <section class="carte"><h2>Chevaux</h2>${ch.length ? `<ul class="liste">${ch.map(c => `<li><div><button type="button" class="lien" data-a="ouvrirCheval" data-id="${esc(c.id)}">${esc(c.nom)}</button> · ${esc((pension(c.pensionId) || { nom: 'pension à choisir' }).nom)}</div>${c.statut === 'parti' ? pill('Parti') : `<span class="num">${eur0((pension(c.pensionId) || {}).tarif)}</span>`}</li>`).join('')}</ul>` : '<p class="vide">Aucun cheval rattaché. Choisissez ce propriétaire dans la fiche du cheval.</p>'}</section></div>
+    <section class="carte"><h2>Chevaux</h2>${ch.length ? `<ul class="liste">${ch.map(c => `<li><div><button type="button" class="lien" data-a="ouvrirCheval" data-id="${esc(c.id)}">${esc(c.nom)}</button> · ${esc((pension(c.pensionId) || { nom: 'pension à choisir' }).nom)}</div>${c.statut === 'parti' ? pill('Parti') : `<span class="num">${eur0((pension(c.pensionId) || {}).tarif)}</span>`}${pensHTML(c) ? `<div class="petit" style="flex-basis:100%">Pensionnaire : ${pensHTML(c)}</div>` : ''}</li>`).join('')}</ul>` : '<p class="vide">Aucun cheval rattaché. Choisissez ce propriétaire dans la fiche du cheval.</p>'}</section></div>
     <section class="carte"><h2>Factures</h2>${fa.length ? tableFactures(fa.map(f => ({ f, t: totaux(f) })), true) : '<p class="vide">Aucune facture pour ce propriétaire.</p>'}</section>`;
 }
-A.ouvrirProprio = d => { ui.vue = 'proprietaires'; ui.proprio = d.id; if (location.hash !== '#proprietaires') location.hash = 'proprietaires'; planRender(); };
+A.ouvrirProprio = d => { const v = estPens(proprio(d.id)) ? 'pensionnaires' : 'proprietaires'; ui.vue = v; ui.proprio = d.id; if (location.hash !== '#' + v) location.hash = v; planRender(); };
 A.formProprio = d => {
   const ex = d.id ? proprio(d.id) : null, p = ex || {};
   ouvrirForm({
@@ -1579,13 +1583,13 @@ function occupation(instId, date, debut, fin) {
 }
 const navJour = (cle, val) => `${btn('‹', 'jour', `data-k="${cle}" data-n="-1" aria-label="Jour précédent"`)}<input type="date" id="d_${cle}" data-f="${cle}" value="${esc(val)}" aria-label="Jour affiché">${btn('›', 'jour', `data-k="${cle}" data-n="1" aria-label="Jour suivant"`)}`;
 A.jour = d => { ui[d.k] = plusJours(ui[d.k], +d.n); planRender(); };
-const chevauxDe = id => S.chevaux.filter(c => c.proprietaireId === id && c.statut !== 'parti');
+const chevauxDe = id => S.chevaux.filter(c => c.statut !== 'parti' && accesCheval(id, c)); // ses chevaux, ou ceux qu'il monte s'il est pensionnaire
 function grilleJour(date, client) {
   const c = C(), maint = fhm(new Date().getHours() * 60 + new Date().getMinutes()), passe = k => date < auj() || (date === auj() && k[0] < maint), cl = client ? ` data-client="${esc(client)}"` : '';
   if (!c.installations.length) return '<section class="carte"><p class="vide">Aucune installation définie. Ajoutez le manège, la carrière ou le rond de longe pour ouvrir les réservations.</p></section>';
   return `<div class="trois">${c.installations.map(inst => `<section class="carte"><header><h2>${esc(inst.nom)}</h2><span class="doux petit">${inst.capacite > 1 ? inst.capacite + ' places par créneau' : '1 place par créneau'}</span></header><div class="creneaux">${creneaux(inst).map(k => {
     const o = occupation(inst.id, date, k[0], k[1]), libres = (inst.capacite || 1) - o.res.length;
-    const occ = o.cours ? `<span class="petit">${esc(o.cours.titre)}</span>` : o.res.map(r => client && (cheval(r.chevalId) || {}).proprietaireId !== client ? pill('Occupé') : `<button type="button" class="pill or" data-a="formReservation" data-id="${esc(r.id)}"${cl}>${esc(nomCheval(r.chevalId))}</button>`).join('');
+    const occ = o.cours ? `<span class="petit">${esc(o.cours.titre)}</span>` : o.res.map(r => client && !accesCheval(client, cheval(r.chevalId)) ? pill('Occupé') : `<button type="button" class="pill or" data-a="formReservation" data-id="${esc(r.id)}"${cl}>${esc(nomCheval(r.chevalId))}</button>`).join('');
     return `<div class="creneau"><b class="num">${k[0]}</b><div>${occ}</div>${o.cours ? pill('Cours', 'info') : libres <= 0 ? pill('Complet') : pill(libres > 1 ? libres + ' places' : '1 place', 'ok')}${!o.cours && libres > 0 && !passe(k) ? btn('Réserver', 'formReservation', `data-inst="${esc(inst.id)}" data-date="${date}" data-debut="${k[0]}"${cl}`, 'mini') : ''}</div>`;
   }).join('') || '<p class="vide">Horaires à définir.</p>'}</div></section>`).join('')}</div>`;
 }
@@ -1600,7 +1604,7 @@ VUES.reservations = ['Réservations', function () {
 A.formReservation = d => {
   const c = C(), ex = d.id ? parId('reservations', d.id) : null, client = d.client || '';
   const r = ex || { installationId: d.inst || (c.installations[0] || {}).id, date: d.date || ui.jour, debut: d.debut || '' };
-  const chx = tri(presents().filter(x => !client || x.proprietaireId === client), x => min(x.nom));
+  const chx = tri(presents().filter(x => !client || accesCheval(client, x)), x => min(x.nom));
   const opts = id => { const i = installation(id); return i ? creneaux(i).map(k => [k[0], `${k[0]} à ${k[1]}`]) : []; };
   ouvrirForm({
     titre: ex ? 'Modifier la réservation' : 'Réserver un créneau', champs: [
@@ -1641,11 +1645,11 @@ A.formInstallation = d => {
 // ================= Cours collectifs =================
 const placesCours = k => (+k.places || 0) - (k.inscrits || []).length;
 const prixCours = k => prestation(k.prestationId) || { nom: 'Cours collectif', prix: 0, tva: 0.055 };
-async function inscrire(coursId, chevalId) {
+async function inscrire(coursId, chevalId, clientId) {
   const k = parId('cours', coursId); if (!k) throw new Error('Ce cours n\'existe plus.');
   if ((k.inscrits || []).some(i => i.chevalId === chevalId)) throw new Error('Ce cheval est déjà inscrit.');
   if (placesCours(k) <= 0) throw new Error('Ce cours est complet.');
-  await sauver('cours', Object.assign({}, k, { inscrits: (k.inscrits || []).concat([{ chevalId, le: auj() }]) }));
+  await sauver('cours', Object.assign({}, k, { inscrits: (k.inscrits || []).concat([Object.assign({ chevalId, le: auj() }, clientId && clientId !== (cheval(chevalId) || {}).proprietaireId ? { clientId } : {})]) }));
 }
 async function desinscrire(coursId, chevalId) { const k = parId('cours', coursId); if (k) await sauver('cours', Object.assign({}, k, { inscrits: (k.inscrits || []).filter(i => i.chevalId !== chevalId) })); }
 const ligneCours = k => `${JOURS[dt(k.date).getDay()]} ${fDate(k.date)} · ${esc(k.debut)} à ${esc(k.fin)}`;
@@ -1661,19 +1665,19 @@ A.voirCours = d => {
   ouvrirForm({
     titre: k.titre, sansOk: placesCours(k) <= 0 || !libres.length, ok: 'Inscrire',
     html: `<p style="text-transform:capitalize">${ligneCours(k)}</p><dl class="fiche"><dt>Lieu</dt><dd>${esc((installation(k.installationId) || { nom: '—' }).nom)}</dd><dt>Enseignant</dt><dd>${esc(k.enseignant) || '—'}</dd><dt>Niveau</dt><dd>${esc(k.niveau) || '—'}</dd><dt>Tarif</dt><dd>${eur0(prixCours(k).prix)} par participant${k.facture ? ' · ' + pill('Facturé', 'ok') : ''}</dd><dt>Places</dt><dd>${ins.length} inscrits sur ${k.places}</dd></dl>
-      ${ins.length ? `<ul class="liste">${ins.map(i => `<li><div><b>${esc(nomCheval(i.chevalId))}</b> · ${esc(nomProprio((cheval(i.chevalId) || {}).proprietaireId))}</div>${k.facture ? '' : `<button type="button" class="lien" data-a="desinscrire" ${at} data-cheval="${esc(i.chevalId)}">Retirer</button>`}</li>`).join('')}</ul>` : '<p class="vide">Aucun inscrit pour le moment.</p>'}`,
-    champs: placesCours(k) > 0 && libres.length ? [{ n: 'chevalId', label: 'Inscrire un cheval', type: 'select', req: true, val: '', plein: true, options: [['', '— choisir —']].concat(libres.map(c => [c.id, `${c.nom}${proprio(c.proprietaireId) ? ' · ' + nomProprio(c.proprietaireId) : ''}`])) }] : [],
+      ${ins.length ? `<ul class="liste">${ins.map(i => `<li><div><b>${esc(nomCheval(i.chevalId))}</b> · ${esc(cavalierInscrit(i))}${i.clientId ? ' ' + pill('Pensionnaire', 'info') : ''}</div>${k.facture ? '' : `<button type="button" class="lien" data-a="desinscrire" ${at} data-cheval="${esc(i.chevalId)}">Retirer</button>`}</li>`).join('')}</ul>` : '<p class="vide">Aucun inscrit pour le moment.</p>'}`,
+    champs: placesCours(k) > 0 && libres.length ? [{ n: 'chevalId', label: 'Inscrire un cheval et son cavalier', type: 'select', req: true, val: '', plein: true, options: [['', '— choisir —']].concat(libres.reduce((o, c) => o.concat(cavaliersDu(c).map(x => [c.id + '|' + x.id, `${c.nom} · ${x.nom}${x.pens ? ' (pensionnaire)' : ''}`])), [])), aide: 'Le cours est facturé au cavalier : au pensionnaire s\'il monte, sinon au propriétaire.' }] : [],
     piedHTML: btn('Modifier le cours', 'formCours', at) + (k.date < auj() && !k.facture && ins.length ? btn('Facturer les participants', 'facturerCours', at) : ''),
-    onOk: async v => { await inscrire(k.id, v.chevalId); toast('Inscription enregistrée.'); },
+    onOk: async v => { const x = String(v.chevalId).split('|'); await inscrire(k.id, x[0], x[1] || ''); toast('Inscription enregistrée.'); },
     supprimer: () => effacer('cours', k.id), texteSuppr: ins.length ? `${ins.length} inscrits seront désinscrits. Pensez à les prévenir.` : 'Le cours sera supprimé.'
   });
 };
 A.desinscrire = d => action(async () => { await desinscrire(d.id, d.cheval); if (formCourant) fermerForm(); toast('Inscription retirée.'); });
-A.inscrire = d => action(async () => { await inscrire(d.id, d.cheval); toast('Inscription enregistrée.'); });
+A.inscrire = d => action(async () => { await inscrire(d.id, d.cheval, d.client || ''); toast('Inscription enregistrée.'); });
 A.facturerCours = d => {
   const k = parId('cours', d.id), p = prixCours(k), n = (k.inscrits || []).length;
-  confirmer('Facturer le cours', `${n} participant${n > 1 ? 's' : ''} à ${eur0(p.prix)} : la ligne « ${p.nom} – ${k.titre} » sera ajoutée à la prochaine facture de chaque propriétaire.`, 'Facturer', async () => {
-    for (const i of k.inscrits) await sauver('consos', { chevalId: i.chevalId, date: k.date, libelle: `${p.nom} – ${k.titre}`, qte: 1, prix: +p.prix || 0, tva: +p.tva || 0 });
+  confirmer('Facturer le cours', `${n} participant${n > 1 ? 's' : ''} à ${eur0(p.prix)} : la ligne « ${p.nom} – ${k.titre} » sera ajoutée à la prochaine facture de chaque cavalier (pensionnaire ou propriétaire).`, 'Facturer', async () => {
+    for (const i of k.inscrits) await sauver('consos', Object.assign({ chevalId: i.chevalId, date: k.date, libelle: `${p.nom} – ${k.titre}`, qte: 1, prix: +p.prix || 0, tva: +p.tva || 0 }, i.clientId ? { clientId: i.clientId } : {}));
     await sauver('cours', Object.assign({}, k, { facture: true })); toast('Participants facturés.');
   });
 };
@@ -1717,7 +1721,7 @@ A.demandeStatut = d => action(async () => {
 });
 A.supprDemande = d => action(() => effacer('demandes', d.id));
 A.formDemande = d => {
-  const chx = tri(presents().filter(x => !d.client || x.proprietaireId === d.client), x => min(x.nom));
+  const chx = tri(presents().filter(x => !d.client || accesCheval(d.client, x)), x => min(x.nom));
   ouvrirForm({
     titre: 'Demander un soin', ok: 'Envoyer la demande', champs: [
       { n: 'chevalId', label: 'Cheval', type: 'select', req: true, val: d.cheval || (chx.length === 1 ? chx[0].id : ''), options: [['', '— choisir —']].concat(chx.map(x => [x.id, x.nom])) },
@@ -1729,12 +1733,12 @@ A.formDemande = d => {
 
 // ================= Espace client =================
 VUES['espace-client'] = ['Espace client', function () {
-  const p = ui.client && proprio(ui.client), liste = tri(S.proprietaires, x => min(x.nom));
+  const p = ui.client && proprio(ui.client), liste = tri(proprietairesSeuls(), x => min(x.nom)), listeP = tri(pensionnaires(), x => min(x.nom));
   const limite = `<div class="bandeau info"><span><b>Utilisation sur place.</b> Cet espace fonctionne depuis un appareil de l'écurie ou d'un membre de votre organisation Claude. Les propriétaires ne peuvent pas encore s'y connecter avec leur propre compte.</span></div>`;
   if (!p) {
     ui.client = null;
     return entete('Espace client', 'Ce que voit un propriétaire sur son téléphone : ses réservations, les cours collectifs, les soins de ses chevaux et ses factures.') + limite +
-      `<section class="carte"><h2>Qui êtes-vous ?</h2>${liste.length ? `<div class="actions">${liste.map(x => btn(x.nom, 'choisirClient', `data-id="${esc(x.id)}"`)).join('')}</div>` : '<p class="vide">Aucun propriétaire enregistré.</p>'}</section>`;
+      `<section class="carte"><h2>Qui êtes-vous ?</h2>${liste.length ? `<h3>Propriétaires</h3><div class="actions">${liste.map(x => btn(x.nom, 'choisirClient', `data-id="${esc(x.id)}"`)).join('')}</div>` : '<p class="vide">Aucun propriétaire enregistré.</p>'}${listeP.length ? `<h3>Pensionnaires</h3><div class="actions">${listeP.map(x => btn(x.nom, 'choisirClient', `data-id="${esc(x.id)}"`)).join('')}</div>` : ''}</section>`;
   }
   const chx = chevauxDe(p.id), ids = new Set(chx.map(c => c.id)), a = auj(), cl = `data-client="${esc(p.id)}"`, o = ui.ongletClient;
   const ong = (k, t) => `<button type="button" role="tab" aria-selected="${o === k}" data-a="onglet" data-k="ongletClient" data-v="${k}">${t}</button>`;
@@ -1745,7 +1749,7 @@ VUES['espace-client'] = ['Espace client', function () {
       <div class="entete"><h2 style="text-transform:capitalize">${JOURS[dt(ui.jourClient).getDay()]} ${fDate(ui.jourClient)}</h2><div class="actions">${navJour('jourClient', ui.jourClient)}</div></div>${chx.length ? grilleJour(ui.jourClient, p.id) : '<section class="carte"><p class="vide">Aucun cheval en pension à ce nom.</p></section>'}`;
   } else if (o === 'cours') {
     const av = tri(S.cours.filter(x => x.date >= a), x => x.date + x.debut);
-    corps = `<section class="carte"><h2>Cours collectifs à venir</h2>${av.length ? `<ul class="liste">${av.map(k => { const pl = placesCours(k); return `<li><div><b>${esc(k.titre)}</b> ${pl > 0 ? pill(pl > 1 ? pl + ' places libres' : '1 place libre', 'ok') : pill('Complet', 'warn')}<div class="doux petit" style="text-transform:capitalize">${ligneCours(k)}</div><div class="doux petit">${esc([(installation(k.installationId) || {}).nom, k.enseignant, k.niveau, eur0(prixCours(k).prix)].filter(Boolean).join(' · '))}</div></div><span class="actions">${chx.map(c => (k.inscrits || []).some(i => i.chevalId === c.id) ? btn('Désinscrire ' + c.nom, 'desinscrire', `data-id="${esc(k.id)}" data-cheval="${esc(c.id)}"`, 'mini') : pl > 0 ? btn('Inscrire ' + c.nom, 'inscrire', `data-id="${esc(k.id)}" data-cheval="${esc(c.id)}"`, 'mini primaire') : '').join('')}</span></li>`; }).join('')}</ul>` : '<p class="vide">Aucun cours programmé pour le moment.</p>'}</section>`;
+    corps = `<section class="carte"><h2>Cours collectifs à venir</h2>${av.length ? `<ul class="liste">${av.map(k => { const pl = placesCours(k); return `<li><div><b>${esc(k.titre)}</b> ${pl > 0 ? pill(pl > 1 ? pl + ' places libres' : '1 place libre', 'ok') : pill('Complet', 'warn')}<div class="doux petit" style="text-transform:capitalize">${ligneCours(k)}</div><div class="doux petit">${esc([(installation(k.installationId) || {}).nom, k.enseignant, k.niveau, eur0(prixCours(k).prix)].filter(Boolean).join(' · '))}</div></div><span class="actions">${chx.map(c => (k.inscrits || []).some(i => i.chevalId === c.id) ? btn('Désinscrire ' + c.nom, 'desinscrire', `data-id="${esc(k.id)}" data-cheval="${esc(c.id)}"`, 'mini') : pl > 0 ? btn('Inscrire ' + c.nom, 'inscrire', `data-id="${esc(k.id)}" data-cheval="${esc(c.id)}" ${cl}`, 'mini primaire') : '').join('')}</span></li>`; }).join('')}</ul>` : '<p class="vide">Aucun cours programmé pour le moment.</p>'}</section>`;
   } else if (o === 'soins') {
     const ech = echeances().filter(e => ids.has(e.cheval.id)), dem = tri(S.demandes.filter(x => ids.has(x.chevalId)), x => x.creeLe).reverse().slice(0, 15);
     corps = `<div class="deux">${chx.map(c => { const e = ech.filter(x => x.cheval.id === c.id), h = tri(S.soins.filter(s => s.chevalId === c.id), s => s.date).reverse().slice(0, 4); return `<section class="carte"><header><h2>${esc(c.nom)}</h2>${btn('Demander un soin', 'formDemande', `${cl} data-cheval="${esc(c.id)}"`, 'mini')}</header>${e.length ? `<ul class="liste">${e.map(x => `<li><div>${TYPES_SOIN[x.type]} à refaire le ${fDate(x.date)}</div>${pillEch(x.jours)}</li>`).join('')}</ul>` : '<p class="doux petit">Aucun soin programmé.</p>'}${h.length ? `<p class="petit doux">Derniers soins : ${h.map(s => `${min(TYPES_SOIN[s.type])} le ${fDate(s.date)}`).join(', ')}.</p>` : ''}</section>`; }).join('') || '<section class="carte"><p class="vide">Aucun cheval en pension à ce nom.</p></section>'}</div>
@@ -1759,7 +1763,7 @@ VUES['espace-client'] = ['Espace client', function () {
     const cams = camerasVisibles(p.id);
     corps = `<section class="carte"><h2>Caméras</h2>${cams.length ? `<ul class="liste">${cams.map(k => `<li><div><b>${esc(k.nom)}</b> · ${esc(k.zone)}</div>${lienSur(k.lien) ? `<a class="btn mini" href="${esc(k.lien)}" target="_blank" rel="noopener">Voir le direct</a>` : pill('Lien à venir')}</li>`).join('')}</ul>` : "<p class=\"vide\">Aucune caméra n'est ouverte aux propriétaires pour le moment.</p>"}</section>`;
   }
-  return (ui.modeClient && logoURL() ? `<img class="logo-f" src="${logoURL()}" alt="${esc(C().ecurie.nom)}">` : '') + entete('Espace de ' + p.nom, `${chx.length ? chx.map(c => esc(c.nom)).join(', ') : 'Aucun cheval en pension'}${p.codeSellerie ? ` · <span class="sellerie-code">${esc(p.sellerie || 'Sellerie')}, code <b class="num">${esc(p.codeSellerie)}</b></span>` : ''}`, btn('Changer de propriétaire', 'choisirClient', 'data-id=""') + btn(ui.modeClient ? 'Revenir à la gestion' : 'Affichage client seul', 'modeClient')) + (ui.modeClient ? '' : limite) +
+  return (ui.modeClient && logoURL() ? `<img class="logo-f" src="${logoURL()}" alt="${esc(C().ecurie.nom)}">` : '') + entete('Espace de ' + p.nom, `${estPens(p) ? (chx.length ? 'Monte ' + chx.map(c => `${esc(c.nom)} (${esc(nomProprio(c.proprietaireId))})`).join(', ') : 'Aucun cheval monté en ce moment') : chx.length ? chx.map(c => esc(c.nom)).join(', ') : 'Aucun cheval en pension'}${p.codeSellerie ? ` · <span class="sellerie-code">${esc(p.sellerie || 'Sellerie')}, code <b class="num">${esc(p.codeSellerie)}</b></span>` : ''}`, btn('Changer de client', 'choisirClient', 'data-id=""') + btn(ui.modeClient ? 'Revenir à la gestion' : 'Affichage client seul', 'modeClient')) + (ui.modeClient ? '' : limite) +
     `<div class="onglets" role="tablist">${ong('reserver', 'Réserver')}${ong('cours', 'Cours collectifs')}${ong('soins', 'Soins')}${ong('factures', 'Factures')}${ong('cameras', 'Caméras')}${ong('appli', 'Application')}</div>${corps}`;
 }];
 A.choisirClient = d => { ui.client = d.id || null; if (!d.id) ui.modeClient = false; planRender(); };
@@ -2868,6 +2872,116 @@ function carteSauvegarde() {
     <div class="actions">${SAUV.permis !== 'granted' ? btn('Autoriser', 'sauvAutoriser', '', 'primaire') : btn('Sauvegarder maintenant', 'sauvMaintenant', SAUV.enCours ? 'disabled' : '', 'primaire')}${btn('Changer de dossier', 'sauvChoisir')}${btn('Arrêter', 'sauvArreter')}</div>
     <p class="petit doux">Une sauvegarde par jour d'utilisation, mise à jour ${NUAGE ? 'toutes les heures' : 'toutes les dix minutes'} quand les données ont changé. Les sept derniers jours et la sauvegarde la plus récente d'il y a une semaine ou plus sont gardés. Pour revenir à une sauvegarde : « Importer des données », puis le fichier voulu dans ce dossier.</p></section>`;
 }
+
+// ================= Pensionnaires =================
+// Un pensionnaire monte le cheval d'un propriétaire contre une contrepartie. Il est enregistré avec les clients (collection « proprietaires »,
+// categorie « pensionnaire ») : il a donc ses coordonnées, son code de sellerie, son espace client, ses factures et le lien de l'application.
+// Pour chaque cheval monté : jours, dates, contrepartie (réglée au propriétaire, pour information) et part des frais du cheval que l'écurie lui facture.
+const estPens = p => !!p && p.categorie === 'pensionnaire';
+const proprietairesSeuls = () => S.proprietaires.filter(p => !estPens(p));
+const pensionnaires = () => S.proprietaires.filter(estPens);
+const monteActif = (m, d1, d2) => (!m.depuis || m.depuis <= (d2 || auj())) && (!m.jusquA || m.jusquA >= (d1 || auj()));
+const montes = (p, tous) => (p.montes || []).filter(m => tous || monteActif(m));
+const pensDuCheval = (chevalId, d1, d2) => pensionnaires().reduce((l, p) => l.concat((p.montes || []).filter(m => m.chevalId === chevalId && monteActif(m, d1, d2)).map(m => ({ p, m }))), []);
+const accesCheval = (clientId, c) => !!c && (c.proprietaireId === clientId || pensDuCheval(c.id).some(x => x.p.id === clientId));
+const fraisMensuels = c => { if (!c) return 0; const pe = pension(c.pensionId); return (pe ? +pe.tarif || 0 : 0) + somme(c.forfaits || [], id => +(prestation(id) || {}).prix || 0); };
+const fPart = n => fNb(+n || 0, (+n || 0) % 1 ? 1 : 0) + ' %';
+function texteMonte(m, avecCheval) {
+  const c = cheval(m.chevalId);
+  return [avecCheval ? (c ? c.nom : 'Cheval supprimé') + (c && proprio(c.proprietaireId) ? ` (${nomProprio(c.proprietaireId)})` : '') : '', m.jours, +m.contrepartie ? eur0(m.contrepartie) + ' par mois au propriétaire' : '', +m.part ? fPart(m.part) + ' des frais' : ''].filter(Boolean).join(' · ');
+}
+
+VUES.pensionnaires = ['Pensionnaires', function () {
+  if (ui.proprio && estPens(proprio(ui.proprio))) return fichePens(proprio(ui.proprio));
+  ui.proprio = null;
+  const q = min(ui.qPens), tous = pensionnaires(), l = tri(tous.filter(p => !q || min(p.nom + ' ' + (p.email || '') + ' ' + montes(p, true).map(m => nomCheval(m.chevalId)).join(' ')).includes(q)), p => min(p.nom));
+  return entete('Pensionnaires', `${tous.length} pensionnaire${tous.length > 1 ? 's' : ''}. Ils montent le cheval d'un propriétaire contre une contrepartie, peuvent partager ses frais et prendre des cours : l'écurie leur facture leur part des frais et leurs cours.`, btn('Nouveau pensionnaire', 'formPens', '', 'primaire')) +
+    `<section class="carte"><div class="filtres"><input type="search" id="q_pens" data-f="qPens" placeholder="Nom, e-mail, cheval" value="${esc(ui.qPens)}" aria-label="Rechercher un pensionnaire"></div>
+    <div class="defile"><table><thead><tr><th>Nom</th><th>Téléphone</th><th>Cheval monté</th><th>Jours</th><th class="d">Contrepartie</th><th class="d">Part des frais</th><th>Sellerie</th><th class="d">Reste dû</th></tr></thead><tbody>
+    ${l.map(p => {
+      const ms = montes(p), s = soldeProprio(p.id), col = f => ms.length ? ms.map(f).join('<br>') : '<span class="doux">—</span>';
+      return `<tr data-a="ouvrirProprio" data-id="${esc(p.id)}" tabindex="0"><td><b>${esc(p.nom)}</b></td><td class="num">${esc(p.tel) || '<span class="doux">—</span>'}</td>
+        <td>${ms.length ? ms.map(m => `${esc(nomCheval(m.chevalId))} <span class="doux petit">${esc(nomProprio((cheval(m.chevalId) || {}).proprietaireId))}</span>`).join('<br>') : pill(montes(p, true).length ? 'Plus de cheval en cours' : 'Aucun cheval', 'warn')}</td>
+        <td>${col(m => esc(m.jours) || '<span class="doux">—</span>')}</td><td class="d num">${col(m => +m.contrepartie ? eur0(m.contrepartie) : '<span class="doux">—</span>')}</td><td class="d num">${col(m => +m.part ? fPart(m.part) : '<span class="doux">aucune</span>')}</td>
+        <td class="num">${p.codeSellerie ? `<b>${esc(p.codeSellerie)}</b>` : '<span class="doux">—</span>'}</td><td class="d num">${s > 0 ? `<b>${eur(s)}</b>` : '<span class="doux">0 €</span>'}</td></tr>`;
+    }).join('') || '<tr><td colspan="8" class="vide">Aucun pensionnaire. Ajoutez le premier avec le bouton ci-dessus.</td></tr>'}
+    </tbody></table></div></section>`;
+}];
+function fichePens(p) {
+  const fa = tri(S.factures.filter(f => f.proprietaireId === p.id), f => f.date + f.numero).reverse(), s = soldeProprio(p.id), a = auj(), id = esc(p.id);
+  const cours = tri(S.cours.filter(k => k.date >= a && (k.inscrits || []).some(i => i.clientId === p.id)), k => k.date + k.debut);
+  const dd = (t, v) => `<dt>${t}</dt><dd>${v ? esc(v) : '<span class="doux">—</span>'}</dd>`;
+  const ligneMonte = (m, i) => {
+    const c = cheval(m.chevalId), actif = monteActif(m), f = fraisMensuels(c);
+    return `<li><div><b>${c ? `<button type="button" class="lien" data-a="ouvrirCheval" data-id="${esc(c.id)}">${esc(c.nom)}</button>` : 'Cheval supprimé'}</b>${c && proprio(c.proprietaireId) ? ` · propriétaire : ${esc(nomProprio(c.proprietaireId))}` : ''} ${actif ? '' : pill(m.depuis > a ? 'À partir du ' + fDate(m.depuis) : 'Terminé')}
+      <div class="doux petit">${esc([m.jours, m.depuis ? 'depuis le ' + fDate(m.depuis) : '', m.jusquA ? "jusqu'au " + fDate(m.jusquA) : ''].filter(Boolean).join(' · ')) || 'Jours à préciser'}</div>
+      <div class="petit">Contrepartie : ${+m.contrepartie ? `<b>${eur0(m.contrepartie)}</b> par mois, réglée au propriétaire` : '<span class="doux">aucune indiquée</span>'} · Frais du cheval : ${+m.part ? `<b>${fPart(m.part)}</b> facturés par l'écurie${f ? `, soit environ ${eur0(f * m.part / 100)} par mois` : ''}` : '<span class="doux">pas de partage</span>'}</div></div>
+      ${btn('Modifier', 'formMonte', `data-id="${id}" data-i="${i}"`, 'mini')}</li>`;
+  };
+  return `<div><button type="button" class="lien" data-a="fermerFiche">← Tous les pensionnaires</button></div>` +
+    entete(p.nom, pill('Pensionnaire', 'info') + ' ' + (s > 0 ? pill('Reste dû ' + eur(s), 'warn') : pill('À jour de ses règlements', 'ok')), btn("Lien de l'application", 'lienAppli', `data-id="${id}"`) + btn('Modifier', 'formPens', `data-id="${id}"`)) +
+    `<div class="deux"><section class="carte"><h2>Coordonnées</h2><dl class="fiche">${dd('Adresse', [p.adresse, [p.cp, p.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${dd('Téléphone', p.tel)}${dd('E-mail', p.email)}${dd("Contact d'urgence", p.urgence)}${dd('Règlement habituel', p.reglement)}<dt>Code sellerie</dt><dd>${p.codeSellerie ? `<b class="num code">${esc(p.codeSellerie)}</b>${p.sellerie ? ' · ' + esc(p.sellerie) : ''}` : `<button type="button" class="lien" data-a="formPens" data-id="${id}">À attribuer</button>`}</dd>${dd('Application mobile', urlAppli() ? etatLienAppli(p) : "Adresse de l'application pas encore renseignée")}${dd('Notes', p.notes)}</dl></section>
+    <section class="carte"><header><h2>Chevaux montés</h2>${btn('Ajouter un cheval', 'formMonte', `data-id="${id}"`, 'mini')}</header>${(p.montes || []).length ? `<ul class="liste">${(p.montes || []).map(ligneMonte).join('')}</ul>` : '<p class="vide">Aucun cheval. Ajoutez celui qu\'il monte.</p>'}
+    <p class="petit doux">La contrepartie est réglée directement au propriétaire : elle est notée pour information et n'est pas facturée par l'écurie. La part des frais est retirée de la facture du propriétaire et facturée au pensionnaire.</p></section></div>
+    <section class="carte"><h2>Cours à venir</h2>${cours.length ? `<ul class="liste">${cours.map(k => `<li><div><b>${esc(k.titre)}</b> · <span style="text-transform:capitalize">${ligneCours(k)}</span> · ${esc(nomCheval(k.inscrits.find(i => i.clientId === p.id).chevalId))}</div>${btn('Voir', 'voirCours', `data-id="${esc(k.id)}"`, 'mini')}</li>`).join('')}</ul>` : '<p class="vide">Aucun cours à venir. On l\'inscrit depuis la page Cours collectifs ou depuis son espace client.</p>'}</section>
+    <section class="carte"><h2>Factures</h2>${fa.length ? tableFactures(fa.map(f => ({ f, t: totaux(f) })), true) : '<p class="vide">Aucune facture pour ce pensionnaire.</p>'}</section>`;
+}
+const champsMonte = (m, sauf) => {
+  const chx = tri(presents().filter(c => c.id === m.chevalId || !sauf.has(c.id)), c => min(c.nom));
+  return [{ n: 'chevalId', label: 'Cheval monté', type: 'select', req: true, val: m.chevalId || '', plein: true, options: [['', '— choisir —']].concat(chx.map(c => [c.id, `${c.nom}${proprio(c.proprietaireId) ? ' · ' + nomProprio(c.proprietaireId) : ''}`])) },
+    { n: 'jours', label: 'Jours de monte', val: m.jours, aide: 'Par exemple : mardi, jeudi et samedi' }, { n: 'contrepartie', label: 'Contrepartie (€ par mois)', type: 'number', val: m.contrepartie, aide: 'Réglée au propriétaire. Pour information.' },
+    { n: 'part', label: 'Part des frais du cheval (%)', type: 'number', val: m.part || 0, aide: "Pourcentage de la pension et des forfaits du cheval que l'écurie facture au pensionnaire. 0 : pas de partage." },
+    { n: 'depuis', label: 'Depuis le', type: 'date', val: m.depuis || auj() }, { n: 'jusquA', label: "Jusqu'au (facultatif)", type: 'date', val: m.jusquA }];
+};
+function verifierMonte(p, v, index) {
+  if (!cheval(v.chevalId)) throw new Error('Choisissez le cheval monté.');
+  v.part = Math.round((+v.part || 0) * 10) / 10; v.contrepartie = arr2(+v.contrepartie || 0);
+  if (v.part < 0 || v.part > 100) throw new Error('La part des frais est un pourcentage entre 0 et 100.');
+  if (v.contrepartie < 0) throw new Error('La contrepartie ne peut pas être négative.');
+  if (v.jusquA && v.depuis && v.jusquA < v.depuis) throw new Error('La date de fin est avant la date de début.');
+  const autres = pensDuCheval(v.chevalId, v.depuis, v.jusquA || '9999').filter(x => !(x.p.id === p.id && (p.montes || []).indexOf(x.m) === index)), total = somme(autres, x => +x.m.part || 0) + v.part;
+  if (total > 100) throw new Error(`Les parts des pensionnaires de ${nomCheval(v.chevalId)} dépasseraient 100 % (${fPart(total)}) : ${autres.filter(x => +x.m.part).map(x => `${x.p.nom} ${fPart(x.m.part)}`).join(', ')}.`);
+  return { chevalId: v.chevalId, jours: v.jours || '', contrepartie: v.contrepartie, part: v.part, depuis: v.depuis || '', jusquA: v.jusquA || '' };
+}
+A.formPens = d => {
+  const ex = d.id ? proprio(d.id) : null, p = ex || { categorie: 'pensionnaire' };
+  const champs = [{ n: 'nom', label: 'Nom et prénom', req: true, val: p.nom }, { n: 'tel', label: 'Téléphone', type: 'tel', val: p.tel },
+    { n: 'email', label: 'E-mail', type: 'email', val: p.email }, { n: 'reglement', label: 'Règlement habituel', type: 'select', val: p.reglement || 'Virement', options: MODES.map(m => [m, m]) },
+    { n: 'adresse', label: 'Adresse', val: p.adresse, plein: true }, { n: 'cp', label: 'Code postal', val: p.cp }, { n: 'ville', label: 'Ville', val: p.ville },
+    { n: 'urgence', label: "Contact d'urgence (nom et téléphone)", val: p.urgence, plein: true }].concat(champsSellerie(p));
+  if (!ex) champs.push.apply(champs, champsMonte({}, new Set()));
+  champs.push({ n: 'notes', label: 'Notes', type: 'textarea', val: p.notes, plein: true });
+  ouvrirForm({
+    titre: ex ? 'Modifier ' + p.nom : 'Nouveau pensionnaire', large: true, champs,
+    onOk: async v => {
+      const o = Object.assign({}, p, { categorie: 'pensionnaire' });
+      ['nom', 'tel', 'email', 'reglement', 'adresse', 'cp', 'ville', 'urgence', 'codeSellerie', 'sellerie', 'notes'].forEach(k => { if (k in v) o[k] = v[k]; });
+      if (!ex) o.montes = v.chevalId ? [verifierMonte(o, v, -1)] : [];
+      delete o.exemple; const id = await sauver('proprietaires', o);
+      const dbl = memeCode(Object.assign({ id }, o)); if (dbl.length) toast(`Ce code de sellerie est aussi celui de ${dbl.map(q => q.nom).join(', ')}.`);
+      if (!ex) { ui.vue = 'pensionnaires'; ui.proprio = id; if (location.hash !== '#pensionnaires') location.hash = 'pensionnaires'; planRender(); if (urlAppli()) setTimeout(() => A.lienAppli({ id, nouveau: 1 }), 150); }
+    },
+    supprimer: ex ? async () => { if (S.factures.some(f => f.proprietaireId === p.id)) throw new Error('Ce pensionnaire a des factures : il ne peut pas être supprimé.'); await effacer('proprietaires', p.id); ui.proprio = null; } : null
+  });
+};
+A.formMonte = d => {
+  const p = proprio(d.id); if (!p) return; const i = d.i === undefined || d.i === '' ? -1 : +d.i, m = i >= 0 ? (p.montes || [])[i] || {} : {};
+  const sauf = new Set((p.montes || []).filter((x, k) => k !== i).map(x => x.chevalId));
+  ouvrirForm({
+    titre: i >= 0 ? `${nomCheval(m.chevalId)} monté par ${p.nom}` : `Cheval monté par ${p.nom}`, large: true, champs: champsMonte(m, sauf),
+    onOk: async v => { const n = verifierMonte(p, v, i), l = (p.montes || []).slice(); if (i >= 0) l[i] = n; else l.push(n); await sauver('proprietaires', Object.assign({}, p, { montes: l })); },
+    supprimer: i >= 0 ? () => sauver('proprietaires', Object.assign({}, p, { montes: (p.montes || []).filter((x, k) => k !== i) })) : null,
+    texteSuppr: "Le cheval sera retiré de la fiche du pensionnaire. Pour garder l'historique, indiquez plutôt une date de fin."
+  });
+};
+// Fiche d'un cheval et d'un propriétaire : qui monte ce cheval
+function pensHTML(c) {
+  const l = pensDuCheval(c.id); if (!l.length) return '';
+  return l.map(x => `<button type="button" class="lien" data-a="ouvrirProprio" data-id="${esc(x.p.id)}">${esc(x.p.nom)}</button>${(t => t ? ` <span class="doux">(${esc(t)})</span>` : '')(texteMonte(x.m, false))}`).join('<br>');
+}
+// Cours : un cheval peut être monté par son propriétaire ou par l'un de ses pensionnaires
+const cavaliersDu = c => [{ id: c.proprietaireId || '', nom: proprio(c.proprietaireId) ? nomProprio(c.proprietaireId) : 'propriétaire' }].concat(pensDuCheval(c.id).map(x => ({ id: x.p.id, nom: x.p.nom, pens: true })));
+const cavalierInscrit = i => i.clientId && proprio(i.clientId) ? nomProprio(i.clientId) : nomProprio((cheval(i.chevalId) || {}).proprietaireId);
 
 // ================= Soins et santé =================
 VUES.soins = ['Soins et santé', function () {
