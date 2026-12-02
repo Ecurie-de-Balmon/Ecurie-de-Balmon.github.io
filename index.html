@@ -181,6 +181,22 @@ tfoot td{font-weight:700;border-top:2px solid var(--trait)}
 input[type=text],input[type=search],input[type=date],input[type=month],input[type=time],input[type=email],input[type=tel],select,textarea{background:var(--carte);border:1px solid var(--trait);border-radius:8px;padding:7px 10px;min-width:0;max-width:100%}
 textarea{min-height:76px;resize:vertical;width:100%}
 .onglets{display:flex;gap:4px;border-bottom:1px solid var(--trait);flex-wrap:wrap}
+.vignettes{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.vignette{position:relative;width:76px;height:76px;padding:0;border:1px solid var(--trait);border-radius:8px;overflow:hidden;background:var(--creux);cursor:pointer;display:block}
+.vignettes.grandes .vignette{width:120px;height:120px}
+.vignette img{width:100%;height:100%;object-fit:cover;display:block}
+span.vignette{cursor:default}
+.vignette .retirer{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:17px;line-height:1;cursor:pointer}
+.visionneuse{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;padding:16px}
+.visionneuse img{max-width:100%;max-height:calc(100% - 60px);object-fit:contain;border-radius:6px}
+.liste li.tache{align-items:flex-start}
+.liste li.tache>div{min-width:0;flex:1}
+.tache.faite b{font-weight:500;color:var(--encre2)}
+.description{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px}
+table.serre th,table.serre td{padding-left:8px;padding-right:8px}
+ul.points{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+input.simu{width:92px;text-align:right;padding:6px 8px}
+#zonePhotos input[type=file]{margin-top:8px;max-width:100%}
 .onglets button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px;font-weight:600;color:var(--encre2);cursor:pointer}
 .onglets button[aria-selected="true"]{color:var(--encre);border-bottom-color:var(--or)}
 
@@ -288,9 +304,10 @@ fieldset.champ{border:0;padding:0;margin:0}
   .marque div{display:none}
   body.menu-horizontal .nav{gap:8px;padding:5px 8px;overflow-x:visible}
   body.menu-horizontal .marque img{width:36px;height:36px}
-  body.menu-horizontal .menus{flex:1;gap:2px;min-width:0}
-  body.menu-horizontal .menu{flex:1;min-width:0}
-  body.menu-horizontal .menu-t{flex-direction:column;gap:2px;padding:6px 2px;font-size:11.5px;text-align:center;position:relative;width:100%}
+  body.menu-horizontal .menus{flex:1;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none;position:relative}
+  body.menu-horizontal .menus::-webkit-scrollbar{display:none}
+  body.menu-horizontal .menu{flex:1 0 auto;min-width:50px}
+  body.menu-horizontal .menu-t{flex-direction:column;gap:2px;padding:6px 4px;font-size:11.5px;text-align:center;position:relative;width:100%}
   body.menu-horizontal .menu-t>span{flex:none}
   body.menu-horizontal .menu-t .pastille{position:absolute;top:2px;right:calc(50% - 24px);font-size:11px;line-height:16px;padding:0 5px}
   .sousnav a{padding:10px 9px 8px}
@@ -319,7 +336,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 </div>
 <div id="modale" hidden></div>
 <div id="toasts" aria-live="polite"></div>
-<script>window.BALMON_VERSION = "2026-11-30T21:32";</script>
+<script>window.BALMON_VERSION = "2026-12-02T11:38";</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
@@ -957,11 +974,11 @@ const pill = (t, c) => `<span class="pill ${c || ''}">${esc(t)}</span>`;
 const propre = o => JSON.parse(JSON.stringify(o));
 
 // ================= État =================
-const COLS = ['chevaux', 'proprietaires', 'factures', 'soins', 'agenda', 'consos', 'mouvements', 'stocks', 'reservations', 'cours', 'demandes', 'cameras', 'compteurs'];
+const COLS = ['chevaux', 'proprietaires', 'factures', 'soins', 'agenda', 'consos', 'mouvements', 'stocks', 'reservations', 'cours', 'demandes', 'cameras', 'compteurs', 'taches', 'signalements', 'photos'];
 const S = { pret: false, lent: false, config: null, plan: null, corbeille: [], recu: {}, lecture: false };
 COLS.forEach(c => { S[c] = []; });
 const ui = {
-  vue: 'tableau-de-bord', cheval: null, proprio: null, qChevaux: '', fPension: '', fStatut: 'presents', qProprios: '', qPens: '', sellerie: '',
+  vue: 'tableau-de-bord', cheval: null, proprio: null, qChevaux: '', fPension: '', fStatut: 'presents', qProprios: '', qPens: '', sellerie: '', ongletTaches: 'travaux', tachesFaites: '', simu: null,
   periode: auj().slice(0, 7), fFact: 'toutes', ongletSoins: 'echeances', fSoin: '', semaine: lundi(auj()), ongletReg: 'mouvements',
   jour: auj(), jourClient: auj(), client: null, ongletClient: 'reserver', modeClient: false,
   menus: {}, dernier: {}, planEdition: false, planNiveau: null, planVue: {}, calques: { limites: true, parcelles: false, zones: true, camera: true, eau: true, reseau: true, securite: true }
@@ -1077,7 +1094,7 @@ function ouvrirForm(def) {
   o.innerHTML = `<form class="boite ${def.large ? 'large' : ''}" id="formM" novalidate>
     <header><h2>${esc(def.titre)}</h2><button type="button" class="x" data-a="fermer" aria-label="Fermer">×</button></header>
     <div class="corps">${def.intro ? `<p>${esc(def.intro)}</p>` : ''}${def.html || ''}
-      ${(def.champs || []).length ? `<div class="grille">${def.champs.map(champHTML).join('')}</div>` : ''}<p class="err" id="formErr" hidden></p></div>
+      ${(def.champs || []).length ? `<div class="grille">${def.champs.map(champHTML).join('')}</div>` : ''}${def.htmlApres || ''}<p class="err" id="formErr" hidden></p></div>
     <footer>${def.supprimer ? '<button type="button" class="btn danger gauche" data-a="formSuppr">Supprimer</button>' : ''}${def.piedHTML || ''}
       <button type="button" class="btn" data-a="fermer">${def.sansOk ? 'Fermer' : 'Annuler'}</button>
       ${def.sansOk ? '' : `<button class="btn primaire" type="submit" id="formOk">${esc(def.ok || 'Enregistrer')}</button>`}</footer></form>`;
@@ -1210,9 +1227,10 @@ const MENUS = [
   { id: 'accueil', nom: 'Accueil', ic: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', vues: ['tableau-de-bord', 'planning'] },
   { id: 'chevaux', nom: 'Chevaux', ic: '<path d="M8 3H5.5v9.5a6.5 6.5 0 0 0 13 0V3H16v9.5a4 4 0 0 1-8 0z"/>', vues: ['chevaux', 'soins', 'demandes', 'hebergement', 'registre'] },
   { id: 'clients', nom: 'Clients', ic: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.3c2.1.8 3.5 2.9 3.5 5.7"/>', vues: ['proprietaires', 'pensionnaires', 'selleries', 'reservations', 'cours', 'espace-client'] },
-  { id: 'site', nom: 'Le site', ic: '<path d="M12 21s7-6.1 7-11.5a7 7 0 0 0-14 0C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', vues: ['plan', 'cameras', 'energie'] },
+  { id: 'site', nom: 'Le site', ic: '<path d="M12 21s7-6.1 7-11.5a7 7 0 0 0-14 0C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', vues: ['plan', 'cameras', 'energie', 'taches'] },
   { id: 'stocks', nom: 'Stocks', ic: '<path d="M4 9l8-5 8 5v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M8 20v-6h8v6M8 14l8 6M16 14l-8 6"/>', vues: ['stocks'] },
-  { id: 'gestion', nom: 'Gestion', ic: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>', vues: ['facturation', 'tarifs', 'finances'] },
+  { id: 'gestion', nom: 'Gestion', ic: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>', vues: ['facturation', 'tarifs'] },
+  { id: 'rentabilite', nom: 'Rentabilité', ic: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/><path d="M15 6l3-3 3 3"/>', vues: ['rentabilite', 'finances'] },
   { id: 'reglages', nom: 'Réglages', ic: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>', vues: ['reglages'] }
 ];
 const DISPOS = {
@@ -1238,6 +1256,7 @@ function pastilles() {
   const dm = S.demandes.filter(x => x.statut === 'nouvelle').length; if (dm) b.demandes = [dm, 'w'];
   const en = alertesConso().length; if (en) b.energie = [en, ''];
   const cp = S.cameras.filter(x => x.statut === 'panne').length; if (cp) b.cameras = [cp, ''];
+  const sg = signalementsNouveaux().length, tr = S.taches.filter(tacheEnRetard).length; if (sg + tr) b.taches = [sg + tr, sg ? 'w' : ''];
   return b;
 }
 function renderNav() {
@@ -1255,7 +1274,9 @@ function renderNav() {
     const ouvert = ui.menus[m.id] != null ? ui.menus[m.id] : actif;
     return `<div class="menu${actif ? ' actif' : ''}"><button type="button" class="menu-t" data-a="menuBascule" data-m="${m.id}" aria-expanded="${ouvert}">${icone(m.ic)}<span>${m.nom}</span>${ouvert ? '' : past(total(m))}${icone('<path d="M9 5l7 7-7 7"/>', 'chev')}</button>${ouvert ? `<div class="menu-p">${m.vues.map(page).join('')}</div>` : ''}</div>`;
   }).join('');
+  const defile = ($('#nav .menus') || {}).scrollLeft || 0;
   $('#nav').innerHTML = marque + `<div class="menus">${menus}</div>`;
+  if (d !== 'lateral') { const z = $('#nav .menus'), a = z && z.querySelector('.menu.actif'); if (z && z.scrollWidth > z.clientWidth + 2) { z.scrollLeft = defile; if (a && (a.offsetLeft < z.scrollLeft || a.offsetLeft + a.offsetWidth > z.scrollLeft + z.clientWidth)) z.scrollLeft = Math.max(0, a.offsetLeft - (z.clientWidth - a.offsetWidth) / 2); } } // téléphone : la barre défile, le menu ouvert reste visible
   $('#sousnav').innerHTML = d === 'lateral' ? '' : cur.vues.map(page).join('');
 }
 const cleVue = () => ui.vue + '|' + (ui.ecran || '') + '|' + (ui.cheval || '') + '|' + (ui.proprio || '') + '|' + (ui.client || '') + '|' + ui.ongletClient;
@@ -1803,6 +1824,8 @@ VUES['espace-client'] = ['Espace client', function () {
   } else if (o === 'factures') {
     const fa = tri(S.factures.filter(f => f.proprietaireId === p.id), f => f.numero).reverse().map(f => ({ f, t: totaux(f) })), du = somme(fa, x => x.t.reste);
     corps = `<section class="carte"><header><h2>Mes factures</h2>${du > 0.005 ? pill('Reste dû ' + eur(du), 'warn') : pill('Tout est réglé', 'ok')}</header>${fa.length ? tableFactures(fa, true, true) : '<p class="vide">Aucune facture.</p>'}</section>`;
+  } else if (o === 'signaler') {
+    corps = signalerClient(p);
   } else if (o === 'appli') {
     corps = appliClient(p);
   } else {
@@ -1810,7 +1833,7 @@ VUES['espace-client'] = ['Espace client', function () {
     corps = `<section class="carte"><h2>Caméras</h2>${cams.length ? `<ul class="liste">${cams.map(k => `<li><div><b>${esc(k.nom)}</b> · ${esc(k.zone)}</div>${lienSur(k.lien) ? `<a class="btn mini" href="${esc(k.lien)}" target="_blank" rel="noopener">Voir le direct</a>` : pill('Lien à venir')}</li>`).join('')}</ul>` : "<p class=\"vide\">Aucune caméra n'est ouverte aux propriétaires pour le moment.</p>"}</section>`;
   }
   return (ui.modeClient && logoURL() ? `<img class="logo-f" src="${logoURL()}" alt="${esc(C().ecurie.nom)}">` : '') + entete('Espace de ' + p.nom, `${estPens(p) ? (chx.length ? 'Monte ' + chx.map(c => esc(c.nom) + (proprio(c.proprietaireId) ? ` (${esc(nomProprio(c.proprietaireId))})` : '')).join(', ') : 'Aucun cheval monté en ce moment') : chx.length ? chx.map(c => esc(c.nom)).join(', ') : 'Aucun cheval en pension'}${p.codeSellerie ? ` · <span class="sellerie-code">${esc(p.sellerie || 'Sellerie')}, code <b class="num">${esc(p.codeSellerie)}</b></span>` : ''}`, (CLIENT() ? btnInstall() + btn('Se déconnecter', 'deconnexionClient') : btn('Changer de client', 'choisirClient', 'data-id=""') + btn(ui.modeClient ? 'Revenir à la gestion' : 'Affichage client seul', 'modeClient'))) + (ui.modeClient ? '' : limite) +
-    `<div class="onglets" role="tablist">${ong('reserver', 'Réserver')}${ong('cours', 'Cours collectifs')}${ong('soins', 'Soins')}${ong('factures', 'Factures')}${ong('cameras', 'Caméras')}${ong('appli', 'Application')}</div>${corps}`;
+    `<div class="onglets" role="tablist">${ong('reserver', 'Réserver')}${ong('cours', 'Cours collectifs')}${ong('soins', 'Soins')}${ong('factures', 'Factures')}${ong('signaler', 'Signaler un problème')}${ong('cameras', 'Caméras')}${ong('appli', 'Application')}</div>${corps}`;
 }];
 A.choisirClient = d => { ui.client = d.id || null; if (!d.id) ui.modeClient = false; planRender(); };
 A.modeClient = () => { ui.modeClient = !ui.modeClient; planRender(); };
@@ -2278,7 +2301,7 @@ const ICONE_APP = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><
 const COQUE = ['.app', '#modale', '#toasts'].map(s => { const n = document.querySelector(s); return n ? n.outerHTML : ''; }).join('\n'); // structure de la page, relevée avant le premier affichage
 const memoLocale = { lire: k => { try { return localStorage.getItem('balmon:' + k); } catch (e) { return null; } }, ecrire: (k, v) => { try { localStorage.setItem('balmon:' + k, v); } catch (e) { /* mémoire indisponible : sans conséquence */ } } };
 const fQuand = t => { if (!t) return ''; const d = new Date(t); return `${fDate(iso(d))} à ${d.toTimeString().slice(0, 5)}`; };
-const estComplet = c => c !== 'reservations' && c !== 'cours'; // ces deux listes ne sont chargées à l'écran que sur 45 jours
+const estComplet = c => c !== 'reservations' && c !== 'cours' && c !== 'photos'; // ces deux listes ne sont chargées à l'écran que sur 45 jours
 function lireCollection(c) {
   if (NUAGE) return db.collection(c).get().then(s => s.docs.map(x => Object.assign({ id: x.id }, x.data()))); // lecture complète sur le serveur (ou la copie locale hors connexion)
   return new Promise((ok, ko) => { let fin = null, fait = false; fin = db.collection(c).onSnapshot(s => { if (fait) return; fait = true; ok(s.docs.map(x => Object.assign({ id: x.id }, x.data()))); setTimeout(() => { try { if (fin) fin(); } catch (e) { /* déjà arrêté */ } }, 0); }, ko); });
@@ -3070,10 +3093,10 @@ A.voirSellerie = d => { if (formCourant) fermerForm(); ui.sellerie = d.v; locati
 // et recopie dans config/public la partie des réglages utile aux clients (sans les charges ni les prix du marché).
 const CLIENT = () => NUAGE && window.claude.etat().role === 'client';
 const monClient = () => NUAGE ? window.claude.etat().clientId || '' : '';
-const ONGLETS_CLIENT = ['reserver', 'cours', 'soins', 'factures', 'cameras', 'appli'];
+const ONGLETS_CLIENT = ['reserver', 'cours', 'soins', 'factures', 'signaler', 'cameras', 'appli'];
 
 async function demarrerClient(minuterie) {
-  const cid = monClient(), attendus = ['config', 'moi', 'chevaux', 'soins', 'demandes', 'factures', 'reservations', 'cours', 'cameras'];
+  const cid = monClient(), attendus = ['config', 'moi', 'chevaux', 'soins', 'demandes', 'factures', 'reservations', 'cours', 'cameras', 'signalements'];
   ui.vue = 'espace-client'; ui.client = cid; ui.modeClient = true; if (!ONGLETS_CLIENT.includes(ui.ongletClient)) ui.ongletClient = 'reserver';
   S.plan = null;
   const recu = k => { S.recu[k] = true; if (!S.pret && attendus.every(x => S.recu[x])) { S.pret = true; clearTimeout(minuterie); } planRender(); };
@@ -3089,26 +3112,29 @@ async function demarrerClient(minuterie) {
   liste('reservations', db.collection('reservations').where('date', '>=', limite));
   liste('cours', db.collection('cours').where('date', '>=', limite));
   liste('cameras', db.collection('cameras').where('visibilite', '==', 'tous'));
+  liste('signalements', db.collection('signalements').where('clientId', '==', cid));
 }
 A.deconnexionClient = () => confirmer('Se déconnecter ?', "Il faudra saisir à nouveau l'adresse et le mot de passe sur cet appareil.", 'Se déconnecter', async () => { await window.claude.deconnecter(); });
 
 // ---- Côté écurie : liste des clients de chaque cheval, réglages publics
 const clientsDuCheval = c => Array.from(new Set([c.proprietaireId].concat(pensionnaires().filter(p => (p.montes || []).some(m => m.chevalId === c.id && (!m.jusquA || m.jusquA >= auj()))).map(p => p.id)).filter(Boolean))).sort();
 const memeListe = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
+// Texte de comparaison insensible à l'ordre des champs : Firestore ne rend pas les champs dans l'ordre où ils ont été écrits.
+const canon = o => Array.isArray(o) ? '[' + o.map(canon).join(',') + ']' : o && typeof o === 'object' ? '{' + Object.keys(o).sort().map(k => JSON.stringify(k) + ':' + canon(o[k])).join(',') + '}' : JSON.stringify(o === undefined ? null : o);
 function configPublique() {
   const c = S.config || {}, o = {};
-  Object.keys(c).forEach(k => { if (k !== 'charges' && k !== 'modif') o[k] = c[k]; });
+  Object.keys(c).forEach(k => { if (k !== 'charges' && k !== 'rentabilite' && k !== 'modif') o[k] = c[k]; });
   if (o.pensions) o.pensions = o.pensions.map(p => { const x = Object.assign({}, p); delete x.marche; delete x.rations; return x; });
   return propre(o);
 }
-let _synchroClients = false, _publicLu = false, _public = null;
+let _synchroClients = false, _publicLu = false, _public = null, _publicEcrit = 0;
 async function synchroClients() {
   if (_synchroClients || !db || !S.pret || CLIENT() || S.lecture) return; _synchroClients = true;
   try {
     let n = 0; const ids = {};
     for (const c of S.chevaux) { const l = clientsDuCheval(c); ids[c.id] = l; if (!memeListe(l, c.clientIds)) { await sauver('chevaux', Object.assign({}, c, { clientIds: l })); n++; } }
     for (const col of ['soins', 'demandes']) for (const x of S[col]) { const l = ids[x.chevalId]; if (l && !memeListe(l, x.clientIds)) { await sauver(col, Object.assign({}, x, { clientIds: l })); n++; } }
-    if (_publicLu && S.config) { const p = configPublique(), a = Object.assign({}, _public || {}); delete a.modif; if (JSON.stringify(p) !== JSON.stringify(a)) { await essai(() => db.doc('config/public').set(Object.assign({}, p, { modif: Date.now() }))); _public = p; n++; } }
+    if (_publicLu && S.config) { const p = configPublique(), a = Object.assign({}, _public || {}); delete a.modif; if (canon(p) !== canon(a) && Date.now() - _publicEcrit > 60000) { _publicEcrit = Date.now(); await essai(() => db.doc('config/public').set(Object.assign({}, p, { modif: Date.now() }))); _public = p; n++; } } // une minute au moins entre deux écritures, par sécurité
     if (n) console.info(`Accès des clients mis à jour (${n}).`);
   } catch (e) { console.warn('Accès des clients', e); }
   _synchroClients = false;
@@ -3147,6 +3173,331 @@ A.installerAppli = async () => {
 };
 window.addEventListener('balmon-nuage', e => { if ((e.detail || {}).type === 'installation' && S.pret) planRender(); });
 const ddCompte = p => NUAGE && !CLIENT() ? `<dt>Compte client</dt><dd>${accesDuClient(p.id) ? esc(accesDuClient(p.id).email) : '<span class="doux">Pas encore créé</span>'}</dd>` : '';
+
+// ================= Rentabilité (reprise du classeur « Rentabilité Écurie de Balmon ») =================
+// Mêmes règles que le classeur : coût de revient d'une pension = alimentation + part de l'entretien des sols (chevaux dehors)
+// + part des charges fixes au prorata d'un « poids ». Tarif conseillé = (coût + part de rémunération) × (1 + marge de sécurité) × (1 + TVA), arrondi au-dessus.
+// Les tarifs et les charges sont saisis TTC ; si l'écurie est assujettie à la TVA, tout est calculé hors TVA avec le taux de chaque ligne.
+const RENTA_DEFAUT = {
+  capacite: 41, remuneration: 0, marge: 0.10, arrondi: 5, joursFoin: 365, position: 0.5,
+  aliments: { foin: { prix: 140, tva: 0.055 }, paille: { prix: 110, tva: 0.055 }, futurity: { prix: 650, tva: 0.055 }, upcare: { prix: 1205, tva: 0.055 } }, // € HT la tonne
+  poids: { poney: 0.35 }, exterieur: { pre: true, senior: true, paddock_ind: true, paddock: true, poney: true },
+  extras: { cours_25: 6, cours_15: 15, cours_collectif: 25, forfait_upcare: 0, forfait_grains: 2, forfait_pp: 2, forfait_simple: 2 } // quantités par mois
+};
+function renta() {
+  const r = C().rentabilite || {}, o = Object.assign({}, RENTA_DEFAUT, r);
+  ['aliments', 'poids', 'exterieur', 'extras'].forEach(k => { o[k] = Object.assign({}, RENTA_DEFAUT[k], r[k] || {}); });
+  return o;
+}
+const sauverRenta = n => sauverConfig({ rentabilite: Object.assign({}, C().rentabilite || {}, n) });
+const estSols = x => x.repartition === 'exterieur' || /entretien des sols/i.test(x.nom || '');
+function calculRenta(sim) {
+  sim = sim || {}; const c = C(), r = renta(), tv = !!c.assujettiTVA, ht = (m, t) => tv ? m / (1 + (+t || 0)) : +m, pres = presents();
+  const prixKg = id => { const a = r.aliments[id]; return a ? (tv ? +a.prix : a.prix * (1 + (+a.tva || 0))) / 1000 : 0; };
+  const charges = c.charges || [], sols = somme(charges.filter(estSols), x => ht(x.montant, x.tva)), fixes = somme(charges.filter(x => !estSols(x)), x => ht(x.montant, x.tva)) + (+sim.charges || 0);
+  let tvaDed = tv ? somme(charges, x => x.montant - ht(x.montant, x.tva)) : 0;
+  const L = c.pensions.map(p => {
+    const nb = sim.nb && sim.nb[p.id] != null ? Math.max(0, +sim.nb[p.id] || 0) : pres.filter(ch => ch.pensionId === p.id).length, tarif = sim.tarifs && sim.tarifs[p.id] != null ? +sim.tarifs[p.id] || 0 : +p.tarif || 0;
+    const ext = !!r.exterieur[p.id], poids = r.poids[p.id] != null ? +r.poids[p.id] : 1, cles = Object.keys(p.rations || {}), kgJour = k => (+p.rations[k] || 0) * (k === 'foin' && ext ? r.joursFoin / 365 : 1);
+    const alim = somme(cles, k => kgJour(k) * prixKg(k)) * 365 / 12;
+    if (tv) tvaDed += nb * somme(cles, k => kgJour(k) * ((r.aliments[k] || {}).prix || 0) / 1000 * (+(r.aliments[k] || {}).tva || 0)) * 365 / 12;
+    return { p, nb, tarif, actuel: +p.tarif || 0, tva: tv ? +p.tva || 0 : 0, ext, poids, alim };
+  });
+  const nb = somme(L, l => l.nb), nbExt = somme(L.filter(l => l.ext), l => l.nb), poidsTot = somme(L, l => l.nb * l.poids);
+  L.forEach(l => {
+    l.ht = l.tarif / (1 + l.tva); l.sols = l.ext && nbExt ? sols / nbExt : 0; l.fixes = poidsTot ? fixes * l.poids / poidsTot : 0; l.cout = l.alim + l.sols + l.fixes;
+    l.marge = l.ht - l.cout; l.taux = l.ht > 0 ? l.marge / l.ht : 0; l.equilibre = l.cout * (1 + l.tva);
+    const brut = (l.cout + (poidsTot ? r.remuneration * l.poids / poidsTot : 0)) * (1 + r.marge) * (1 + l.tva);
+    l.conseille = r.arrondi > 0 ? Math.ceil(brut / r.arrondi - 1e-9) * r.arrondi : arr2(brut);
+    // Tarif cible réaliste : le tarif conseillé, plafonné entre le prix moyen et le prix le plus haut du marché local selon le positionnement visé
+    const m = l.p.marche || {}, plafond = +m.max > 0 ? (+m.moy || +m.max) + r.position * (+m.max - (+m.moy || +m.max)) : 0, brutC = plafond ? Math.min(l.conseille, plafond) : l.conseille;
+    l.plafond = plafond; l.cible = Math.max(l.tarif, r.arrondi > 0 ? Math.floor(brutC / r.arrondi + 1e-9) * r.arrondi : brutC);
+    l.statut = !l.nb ? 'vide' : l.marge < 0 ? 'perte' : l.tarif < l.conseille ? 'revoir' : 'ok';
+  });
+  const X = (c.prestations || []).map(p => { const q = +r.extras[p.id] || 0, ttc = (+p.prix || 0) * q; return { p, q, ttc, ht: ht(ttc, p.tva) }; });
+  const caPens = somme(L, l => l.ht * l.nb), caExtras = somme(X, x => x.ht), alim = somme(L, l => l.alim * l.nb), ca = caPens + caExtras, total = alim + sols + fixes, resultat = ca - total;
+  const margeVar = nb ? (caPens - alim) / nb : 0, libres = Math.max(0, r.capacite - nb);
+  const objectif = r.remuneration + r.marge * (alim + sols + fixes + r.remuneration);
+  const tvaCol = tv ? somme(L, l => (l.tarif - l.ht) * l.nb) + somme(X, x => x.ttc - x.ht) : 0;
+  return {
+    L, X, tv, r, nb, nbExt, sols, fixes, alim, caPens, caExtras, ca, total, resultat, margeVar, libres, objectif, ecart: resultat - objectif,
+    pointMort: margeVar > 0 ? Math.max(0, Math.ceil((sols + fixes - caExtras) / margeVar - 1e-9)) : null, gainPlein: libres * margeVar,
+    coutMoyen: nb ? total / nb : 0, revenuMoyen: nb ? caPens / nb : 0, fixesParCheval: nb ? (sols + fixes) / nb : 0,
+    perte: L.filter(l => l.statut === 'perte'), revoir: L.filter(l => l.statut === 'revoir'), gainConseille: somme(L, l => Math.max(0, l.conseille - l.tarif) * l.nb),
+    tvaNette: tvaCol - tvaDed, tvaCol, tvaDed
+  };
+}
+const PILL_RENTA = { perte: ['À perte', 'crit'], revoir: ['À revoir', 'warn'], ok: ['Rentable', 'ok'], vide: ['Aucun cheval', ''] };
+const eurR = n => eur0(Math.round(+n || 0));
+const signe = n => (n > 0 ? '+' : '') + eurR(n);
+
+VUES.rentabilite = ['Rentabilité', function () {
+  const c = C(), R = calculRenta(), r = R.r, lib = R.tv ? 'hors TVA' : 'TTC', logo = logoURL();
+  if (!c.pensions.length) return entete('Rentabilité', 'Créez d\'abord vos types de pension dans Tarifs.', btn('Ouvrir Tarifs', 'nav', 'data-v="tarifs"', 'primaire'));
+  const cible = calculRenta({ tarifs: Object.fromEntries(R.L.map(l => [l.p.id, l.cible])) });
+  const msg = [];
+  msg.push(R.resultat >= 0 ? `L'écurie dégage <b>${eurR(R.resultat)} par mois</b>, soit environ ${eurR(R.resultat * 12)} par an${r.remuneration ? ', avant votre rémunération' : ''}.` : `L'écurie perd <b>${eurR(-R.resultat)} par mois</b>, soit environ ${eurR(-R.resultat * 12)} par an.`);
+  if (R.perte.length) msg.push(`${R.perte.length > 1 ? R.perte.length + ' pensions sont vendues' : 'Une pension est vendue'} sous ${R.perte.length > 1 ? 'leur' : 'son'} coût de revient : ${R.perte.map(l => `<b>${esc(l.p.nom)}</b> (${eurR(-l.marge)} de perte par cheval)`).join(', ')}.`);
+  else msg.push('Aucune pension n\'est vendue sous son coût de revient.');
+  msg.push(R.pointMort == null ? 'Les pensions ne couvrent pas leur alimentation : le point mort ne peut pas être atteint avec les tarifs actuels.' : `Il faut <b>${R.pointMort} chevaux</b> pour couvrir les charges ; vous en avez ${R.nb}${R.pointMort > r.capacite ? `, et la capacité est de ${r.capacite} : les tarifs ou les charges doivent bouger` : ''}.`);
+  msg.push(R.libres ? `${R.libres} place${R.libres > 1 ? 's' : ''} libre${R.libres > 1 ? 's' : ''} : les remplir rapporterait environ ${eurR(R.gainPlein)} de plus par mois.` : 'L\'écurie est complète : la rentabilité ne peut plus progresser que par les tarifs ou les charges.');
+  msg.push(`Chaque cheval coûte en moyenne ${eurR(R.coutMoyen)} par mois (dont ${eurR(R.fixesParCheval)} de charges fixes et d'entretien) et rapporte ${eurR(R.revenuMoyen)}.`);
+  if (cible.resultat > R.resultat + 0.5) msg.push(`Avec les tarifs cibles, réalistes face au marché local, le résultat passerait à <b>${eurR(cible.resultat)} par mois</b>.`);
+  const horsMarche = R.L.filter(l => l.nb && l.plafond && l.equilibre > (+(l.p.marche || {}).max || Infinity));
+  if (horsMarche.length) msg.push(`${horsMarche.map(l => `<b>${esc(l.p.nom)}</b>`).join(', ')} : le coût de revient dépasse le prix le plus haut pratiqué autour. À traiter par les coûts (ration, place, poids dans les charges), pas seulement par le prix.`);
+  if (R.ecart < 0) msg.push(`Il manque ${eurR(-R.ecart)} par mois pour atteindre l'objectif (${r.remuneration ? `rémunération de ${eurR(r.remuneration)} et ` : ''}marge de sécurité de ${pct(r.marge)} sur les charges).`);
+  const postes = (c.charges || []).filter(x => !estSols(x)).map(x => [x.nom, R.tv ? x.montant / (1 + (+x.tva || 0)) : +x.montant]).concat([['Alimentation', R.alim], ['Entretien des sols et des prés', R.sols]]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), maxP = Math.max(1, ...postes.map(x => x[1]));
+  const marche = l => { const m = l.p.marche || {}; return m.min || m.max ? `${fNb(m.min || 0, 0)} à ${fNb(m.max || 0, 0)} €` : '<span class="doux">—</span>'; };
+  return entete('Rentabilité', `Calculs repris du classeur de rentabilité, à partir des chevaux présents, des tarifs, des rations et des charges saisis dans l'application. Montants ${lib}, par mois.`, btn('Hypothèses', 'formRenta', '', 'primaire') + btn('Prix des aliments', 'formRentaAliments') + btn('Prestations du mois', 'formRentaExtras')) +
+    `<div class="tuiles serre">
+      <div class="tuile ${R.resultat < 0 ? 'crit' : 'ok'}"><small>Résultat mensuel</small><b class="num">${eurR(R.resultat)}</b><span>${eurR(R.resultat * 12)} par an</span></div>
+      <div class="tuile"><small>Chiffre d'affaires ${lib}</small><b class="num">${eurR(R.ca)}</b><span>${eurR(R.caPens)} de pensions, ${eurR(R.caExtras)} de cours et forfaits</span></div>
+      <div class="tuile ${R.pointMort == null || R.pointMort > R.nb ? 'crit' : 'ok'}"><small>Point mort</small><b class="num">${R.pointMort == null ? '—' : R.pointMort} <span>chevaux</span></b><span>${R.nb} présents, ${r.capacite} places</span></div>
+      <div class="tuile ${R.perte.length ? 'crit' : 'ok'}"><small>Pensions à perte</small><b class="num">${R.perte.length} <span>/ ${R.L.filter(l => l.nb).length}</span></b><span>${R.revoir.length ? R.revoir.length + ' autre' + (R.revoir.length > 1 ? 's' : '') + ' sous le tarif conseillé' : 'Les autres sont au tarif conseillé'}</span></div>
+      ${R.tv ? `<div class="tuile"><small>TVA du mois</small><b class="num">${eurR(Math.abs(R.tvaNette))}</b><span>${R.tvaNette >= 0 ? 'à reverser : à mettre de côté' : 'de crédit de TVA'}</span></div>` : ''}
+    </div>
+    <section class="carte" id="rentaRetenir"><header><h2>À retenir</h2>${logo ? `<img src="${esc(logo)}" alt="" style="height:44px;max-width:140px;object-fit:contain">` : ''}</header><ul class="points">${msg.map(m => `<li>${m}</li>`).join('')}</ul></section>
+    <section class="carte" id="rentaPensions"><header><h2>Rentabilité par type de pension</h2><span class="doux petit">Par cheval et par mois. Cliquez une ligne pour régler son poids dans les charges.</span></header>
+      <div class="defile"><table class="serre"><thead><tr><th>Pension</th><th class="d">Chevaux</th><th class="d">Tarif TTC</th><th class="d">Coût de revient</th><th class="d">Marge par cheval</th><th class="d">Tarif minimum</th><th class="d">Tarif conseillé</th><th class="d">Tarif cible</th></tr></thead><tbody>
+      ${R.L.map(l => `<tr data-a="formRentaPension" data-id="${esc(l.p.id)}" tabindex="0"><td><b>${esc(l.p.nom.replace(/^Pension\s+/i, '').replace(/^./, x => x.toUpperCase()))}</b> ${pill(PILL_RENTA[l.statut][0], PILL_RENTA[l.statut][1])}<br><span class="doux petit">${l.ext ? 'dehors' : 'au box'}${l.poids !== 1 ? ' · poids ' + fNb(l.poids, 2).replace(/0$/, '') : ''}</span></td><td class="d num">${l.nb}</td><td class="d num">${eur0(l.tarif)}</td>
+        <td class="d num" title="Alimentation ${eurR(l.alim)}, sols ${eurR(l.sols)}, charges fixes ${eurR(l.fixes)}">${eurR(l.cout)}<br><span class="doux petit">dont ${eurR(l.alim)} d'aliments</span></td>
+        <td class="d num">${l.marge < 0 ? `<b style="color:var(--crit)">${signe(l.marge)}</b>` : signe(l.marge)}<br><span class="doux petit">${signe(l.marge * l.nb)} au total</span></td><td class="d num">${eurR(Math.ceil(l.equilibre))}</td><td class="d num"><b>${eur0(l.conseille)}</b></td><td class="d num">${l.cible > l.tarif ? `<b>${eur0(l.cible)}</b>` : eur0(l.cible)}<br><span class="doux petit">marché ${marche(l)}</span></td></tr>`).join('')}
+      </tbody><tfoot><tr><td>Total</td><td class="d num">${R.nb}</td><td></td><td></td><td class="d num">${signe(somme(R.L, l => l.marge * l.nb))}</td><td colspan="3"></td></tr></tfoot></table></div>
+      <p class="petit doux">Coût de revient = alimentation + part de l'entretien des sols (chevaux dehors) + part des charges fixes. Tarif minimum = aucun bénéfice. Tarif conseillé = coût de revient${r.remuneration ? ' + part de votre rémunération' : ''} + marge de sécurité de ${pct(r.marge)}, arrondi aux ${r.arrondi} € au-dessus. Tarif cible = tarif conseillé, plafonné entre le prix moyen et le prix le plus haut relevés autour de l'écurie (positionnement visé : ${pct(r.position)}). Les cours et forfaits ajoutent ${eurR(R.caExtras)} par mois, non répartis ici.</p></section>
+    ${simulateurHTML(R)}
+    <div class="deux"><section class="carte"><header><h2>Où va l'argent ?</h2><button type="button" class="lien petit" data-a="nav" data-v="finances">Modifier les charges</button></header>
+      <div class="barres">${postes.map(x => `<div class="barre"><span>${esc(x[0])}</span><div class="piste"><i style="width:${(x[1] / maxP * 100).toFixed(1)}%"></i></div><span class="num">${eurR(x[1])} · ${R.ca > 0 ? pct(x[1] / R.ca) : '—'}</span></div>`).join('')}</div>
+      <p class="petit doux">Part de chaque poste dans le chiffre d'affaires. Total des charges : ${eurR(R.total)} par mois.</p></section>
+    <section class="carte"><header><h2>Cours et forfaits du mois</h2><button type="button" class="lien petit" data-a="formRentaExtras">Modifier les quantités</button></header>
+      <table><thead><tr><th>Prestation</th><th class="d">Prix</th><th class="d">Par mois</th><th class="d">Recette ${lib}</th></tr></thead><tbody>${R.X.map(x => `<tr><td>${esc(x.p.nom)}</td><td class="d num">${eur0(x.p.prix)}</td><td class="d num">${x.q}</td><td class="d num">${eurR(x.ht)}</td></tr>`).join('') || '<tr><td colspan="4" class="vide">Aucune prestation dans Tarifs.</td></tr>'}</tbody></table>
+      <p class="petit doux">Quantités moyennes d'un mois, reprises du classeur : ajustez-les à votre activité réelle.</p></section></div>`;
+}];
+
+// ---- Simulateur : tester des tarifs, des effectifs ou une variation de charges sans toucher aux vraies données
+function simulateurHTML(R) {
+  const s = ui.simu || {}, actif = !!ui.simu, S2 = actif ? calculRenta(s) : R, d = S2.resultat - R.resultat;
+  const val = (g, id, def) => s[g] && s[g][id] != null ? s[g][id] : def;
+  return `<section class="carte" id="rentaSimu"><header><h2>Simulateur</h2><span class="actions">${btn('Essayer les tarifs cibles', 'simuPreset', 'data-v="cible"', 'mini')}${btn('Essayer les tarifs conseillés', 'simuPreset', 'data-v="conseille"', 'mini')}${actif ? btn('Revenir aux valeurs actuelles', 'simuPreset', 'data-v=""', 'mini') : ''}</span></header>
+    <p class="petit doux">Changez un tarif, un nombre de chevaux ou les charges : le résultat se recalcule. Rien n'est enregistré, vos vrais tarifs ne changent pas.</p>
+    <div class="defile"><table><thead><tr><th>Pension</th><th class="d">Tarif actuel</th><th class="d">Tarif testé (TTC)</th><th class="d">Chevaux présents</th><th class="d">Chevaux testés</th><th class="d">Marge par cheval</th></tr></thead><tbody>
+    ${R.L.map((l, i) => { const t = S2.L[i]; return `<tr><td>${esc(l.p.nom)}</td><td class="d num">${eur0(l.actuel)}</td><td class="d"><input class="simu" type="text" inputmode="decimal" data-simu="tarifs" data-id="${esc(l.p.id)}" value="${esc(String(val('tarifs', l.p.id, l.actuel)).replace('.', ','))}" aria-label="Tarif testé, ${esc(l.p.nom)}"></td><td class="d num">${l.nb}</td><td class="d"><input class="simu" type="text" inputmode="numeric" data-simu="nb" data-id="${esc(l.p.id)}" value="${esc(val('nb', l.p.id, l.nb))}" aria-label="Nombre de chevaux testé, ${esc(l.p.nom)}"></td><td class="d num">${t.marge < 0 ? `<b style="color:var(--crit)">${signe(t.marge)}</b>` : signe(t.marge)}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    <div class="filtres" style="margin-top:10px"><label for="simuCharges">Variation des charges fixes (€ par mois, en plus ou en moins)</label><input class="simu" id="simuCharges" type="text" inputmode="decimal" data-simu="charges" value="${esc(s.charges || 0)}"></div>
+    <div class="tuiles serre" style="margin-top:12px">
+      <div class="tuile"><small>Résultat actuel</small><b class="num">${eurR(R.resultat)}</b><span>par mois</span></div>
+      <div class="tuile ${S2.resultat < 0 ? 'crit' : 'ok'}"><small>Résultat testé</small><b class="num">${eurR(S2.resultat)}</b><span>${actif ? signe(d) + ' par mois, ' + signe(d * 12) + ' par an' : 'Identique : rien n\'est modifié'}</span></div>
+      <div class="tuile"><small>Chevaux testés</small><b class="num">${S2.nb} <span>/ ${R.r.capacite}</span></b><span>${S2.nb > R.r.capacite ? 'Attention : au-delà de la capacité' : 'Point mort : ' + (S2.pointMort == null ? 'impossible' : S2.pointMort + ' chevaux')}</span></div>
+      <div class="tuile ${S2.perte.length ? 'crit' : 'ok'}"><small>Pensions à perte</small><b class="num">${S2.perte.length}</b><span>${S2.perte.map(l => l.p.nom.replace(/^Pension\s+/i, '')).join(', ') || 'Aucune'}</span></div>
+    </div></section>`;
+}
+document.addEventListener('change', e => {
+  const g = e.target.dataset && e.target.dataset.simu; if (!g) return;
+  const n = Number(String(e.target.value).replace(/\s/g, '').replace(',', '.')); if (isNaN(n)) { toast('Saisissez un nombre.', 'crit'); return; }
+  const s = ui.simu = ui.simu || {};
+  if (g === 'charges') s.charges = n; else { s[g] = s[g] || {}; s[g][e.target.dataset.id] = g === 'nb' ? Math.max(0, Math.round(n)) : Math.max(0, n); }
+  const id = e.target.id, sel = id ? '#' + id : `input[data-simu="${g}"][data-id="${e.target.dataset.id}"]`; planRender();
+  const suivant = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.simu ? null : $(sel); if (suivant) suivant.focus();
+});
+A.simuPreset = d => {
+  if (!d.v) ui.simu = null; else { const R = calculRenta(); ui.simu = { tarifs: Object.fromEntries(R.L.map(l => [l.p.id, d.v === 'cible' ? l.cible : Math.max(l.tarif, l.conseille)])) }; }
+  planRender();
+};
+
+// ---- Réglages du calcul
+A.formRenta = () => {
+  const r = renta();
+  ouvrirForm({
+    titre: 'Hypothèses de rentabilité', large: true,
+    champs: [{ n: 'capacite', label: 'Capacité maximale (places)', type: 'number', req: true, val: r.capacite, aide: "Nombre total de chevaux que l'écurie peut accueillir." },
+      { n: 'remuneration', label: 'Rémunération souhaitée (€ par mois)', type: 'number', val: r.remuneration, aide: "Ce que l'exploitante veut se verser. 0 : pas encore défini." },
+      { n: 'marge', label: 'Marge de sécurité visée (%)', type: 'number', req: true, val: Math.round(r.marge * 1000) / 10, aide: 'Ajoutée au coût pour encaisser les imprévus. 10 % conseillé.' },
+      { n: 'arrondi', label: 'Arrondi des tarifs conseillés (€)', type: 'number', val: r.arrondi, aide: 'Les tarifs conseillés sont arrondis au-dessus, par exemple à 5 €.' },
+      { n: 'joursFoin', label: 'Jours de foin par an au pré', type: 'number', req: true, val: r.joursFoin, aide: "365 : foin toute l'année. 180 si l'herbe suffit six mois." },
+      { n: 'position', label: 'Positionnement visé dans le marché (%)', type: 'number', req: true, val: Math.round(r.position * 100), aide: 'Plafond des tarifs cibles : 0 = prix moyen des écuries voisines, 100 = prix le plus haut. 50 par défaut.' }],
+    onOk: v => {
+      if (v.capacite < 1 || v.position < 0 || v.position > 100 || v.marge < 0 || v.marge > 100 || v.joursFoin < 0 || v.joursFoin > 366 || (v.remuneration || 0) < 0 || (v.arrondi || 0) < 0) throw new Error('Une des valeurs est hors limites.');
+      return sauverRenta({ capacite: Math.round(v.capacite), remuneration: v.remuneration || 0, marge: v.marge / 100, arrondi: v.arrondi || 0, joursFoin: Math.round(v.joursFoin), position: v.position / 100 });
+    }
+  });
+};
+A.formRentaAliments = () => {
+  const r = renta(), st = S.stocks.length ? S.stocks : Object.keys(r.aliments).map(id => ({ id, nom: id }));
+  ouvrirForm({
+    titre: 'Prix des aliments', large: true, intro: 'Prix hors taxes à la tonne et taux de TVA. Ils servent au coût de l\'alimentation de chaque pension.',
+    champs: st.reduce((l, s) => l.concat([{ n: 'p_' + s.id, label: `${s.nom} (€ HT la tonne)`, type: 'number', val: (r.aliments[s.id] || {}).prix || 0 }, { n: 't_' + s.id, label: `TVA, ${min(s.nom)}`, type: 'select', val: (r.aliments[s.id] || { tva: 0.055 }).tva, options: [[0, 'Sans TVA']].concat(TAUX.slice(0, 3)) }]), []),
+    onOk: v => { const a = {}; st.forEach(s => { if ((v['p_' + s.id] || 0) < 0) throw new Error('Un prix ne peut pas être négatif.'); a[s.id] = { prix: v['p_' + s.id] || 0, tva: +v['t_' + s.id] || 0 }; }); return sauverRenta({ aliments: a }); }
+  });
+};
+A.formRentaExtras = () => {
+  const r = renta(), pr = C().prestations || [], pres = presents();
+  ouvrirForm({
+    titre: 'Cours et forfaits vendus par mois', large: true, intro: 'Quantité moyenne vendue chaque mois, pour estimer la recette des cours et des forfaits.',
+    champs: pr.map(p => ({ n: 'q_' + p.id, label: `${p.nom} (${eur0(p.prix)})`, type: 'number', val: +r.extras[p.id] || 0, aide: p.mensuel ? `Dans l'application : ${pres.filter(c => (c.forfaits || []).includes(p.id)).length} cheval(aux) avec ce forfait.` : '' })),
+    onOk: v => { const e = {}; pr.forEach(p => { if ((v['q_' + p.id] || 0) < 0) throw new Error('Une quantité ne peut pas être négative.'); e[p.id] = v['q_' + p.id] || 0; }); return sauverRenta({ extras: e }); }
+  });
+};
+A.formRentaPension = d => {
+  const p = pension(d.id); if (!p) return; const r = renta();
+  ouvrirForm({
+    titre: p.nom, intro: 'Le tarif, les rations et les prix du marché se modifient dans Tarifs.', piedHTML: btn('Ouvrir Tarifs', 'allerA', 'data-v="tarifs"'),
+    champs: [{ n: 'poids', label: 'Poids dans les charges fixes', type: 'number', req: true, val: r.poids[p.id] != null ? r.poids[p.id] : 1, aide: '1 : part égale. Par exemple 1,3 pour un box (plus de travail, de bâtiment) et 0,35 pour un poney.' },
+      { n: 'ext', label: 'Le cheval vit dehors (pré ou paddock)', type: 'checkbox', val: !!r.exterieur[p.id], aide: "Il reçoit une part de l'entretien des sols, et son foin suit les « jours de foin par an au pré »." }],
+    onOk: v => { if (v.poids < 0 || v.poids > 5) throw new Error('Le poids est compris entre 0 et 5.'); return sauverRenta({ poids: Object.assign({}, r.poids, { [p.id]: v.poids }), exterieur: Object.assign({}, r.exterieur, { [p.id]: v.ext }) }); }
+  });
+};
+
+// ================= Tâches (travaux, entretien), signalements des clients et photos =================
+// taches       : { titre, categorie: 'travaux' | 'entretien', lieu, description, priorite, echeance, statut: 'afaire' | 'encours' | 'fait', faitLe, recurrence (jours), photos: [ids], signalementId }
+// signalements : { clientId, lieu, description, photos: [ids], statut: 'nouveau' | 'tache' | 'regle' | 'classe', tacheId, reponse, creeLe, quand }
+// photos       : { d: image JPEG réduite (data URL), clientId, le }, une fiche par photo, chargée seulement quand elle est affichée.
+const CATS_TACHE = { travaux: 'Travaux', entretien: 'Entretien' };
+const PRIORITES = { haute: ['Urgent', 'crit'], normale: ['Normal', ''], basse: ['Quand possible', ''] };
+const STATUTS_SIGNAL = { nouveau: ['Envoyé', 'info'], tache: ['Pris en compte', 'warn'], regle: ['Réglé', 'ok'], classe: ['Classé', ''] };
+const lieuxPossibles = () => { let sel = []; try { sel = selleries(); } catch (e) { sel = SELLERIES_BASE; } return Array.from(new Set(['Écurie (box)'].concat(sel, (C().installations || []).map(i => i.nom), ['Paddocks', 'Prés', 'Abris', 'Hangars', 'Parking et accès', 'Autre']))); };
+const tachesOuvertes = cat => S.taches.filter(t => t.statut !== 'fait' && (!cat || t.categorie === cat));
+const tacheEnRetard = t => t.statut !== 'fait' && t.echeance && t.echeance < auj();
+const signalementsNouveaux = () => S.signalements.filter(s => s.statut === 'nouveau');
+
+// ---- Photos : réduction, envoi, affichage à la demande
+const PHOTOS = {}, PHOTOS_DEMANDE = {};
+let photosForm = []; // photos du formulaire ouvert : { id } déjà enregistrée, ou { d } nouvelle
+const PHOTOS_MAX = 5, PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+async function reduirePhoto(f) {
+  let src, w, h, url = null;
+  if (window.createImageBitmap) { try { src = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch (e) { src = null; } }
+  if (!src) { url = URL.createObjectURL(f); src = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error("Cette image n'a pas pu être lue.")); i.src = url; }); }
+  w = src.width || src.naturalWidth; h = src.height || src.naturalHeight;
+  let d = '', cote = 1280, q = 0.72;
+  for (let essai = 0; essai < 6; essai++) {
+    const k = Math.min(1, cote / Math.max(w, h)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(src, 0, 0, cv.width, cv.height); d = cv.toDataURL('image/jpeg', q);
+    if (d.length <= 260000) break; cote = Math.round(cote * 0.8); q = Math.max(0.5, q - 0.06);
+  }
+  if (url) URL.revokeObjectURL(url);
+  if (!/^data:image\/jpeg/.test(d) || d.length > 700000) throw new Error("Cette image n'a pas pu être réduite.");
+  return d;
+}
+function lireFiche(p) { // lecture unique d'une fiche, avec ou sans fonction get
+  const r = db.doc(p); if (typeof r.get === 'function') return r.get();
+  return new Promise((ok, ko) => { let fin = null, fait = false; fin = r.onSnapshot(s => { if (fait) return; fait = true; ok(s); setTimeout(() => { try { if (fin) fin(); } catch (e) { /* déjà arrêté */ } }, 0); }, ko); });
+}
+function demanderPhoto(id) {
+  if (PHOTOS[id] || PHOTOS_DEMANDE[id] || !db) return; PHOTOS_DEMANDE[id] = true;
+  lireFiche('photos/' + id).then(s => { PHOTOS[id] = s.exists && (s.data() || {}).d || ''; document.querySelectorAll(`img[data-photo="${id}"]`).forEach(i => { if (PHOTOS[id]) i.src = PHOTOS[id]; else i.alt = 'Photo indisponible'; }); }, () => { delete PHOTOS_DEMANDE[id]; });
+}
+function vignettes(ids, grand) {
+  if (!(ids || []).length) return '';
+  return `<div class="vignettes${grand ? ' grandes' : ''}">${ids.map((id, i) => { if (!PHOTOS[id]) demanderPhoto(id); return `<button type="button" class="vignette" data-a="voirPhoto" data-id="${esc(id)}" aria-label="Agrandir la photo ${i + 1}"><img data-photo="${esc(id)}" src="${PHOTOS[id] || PIXEL}" alt="Photo ${i + 1}" loading="lazy"></button>`; }).join('')}</div>`;
+}
+A.voirPhoto = d => { const u = PHOTOS[d.id]; if (!u) { toast('La photo est en cours de chargement.'); return; } const o = document.createElement('div'); o.className = 'visionneuse'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Photo agrandie'); o.innerHTML = `<img src="${u}" alt="Photo agrandie"><button type="button" class="btn" aria-label="Fermer la photo">Fermer</button>`; o.addEventListener('click', () => o.remove()); document.body.appendChild(o); o.querySelector('button').focus(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const v = $('.visionneuse'); if (v) v.remove(); } });
+function zonePhotos() {
+  return `<div class="champ plein" id="zonePhotos"><label for="photosFichier">Photos (${PHOTOS_MAX} au plus)</label>
+    <div class="vignettes">${photosForm.map((p, i) => { if (p.id && !PHOTOS[p.id]) demanderPhoto(p.id); return `<span class="vignette"><img ${p.id ? `data-photo="${esc(p.id)}"` : ''} src="${p.d || PHOTOS[p.id] || PIXEL}" alt="Photo ${i + 1}"><button type="button" class="retirer" data-a="retirerPhoto" data-i="${i}" aria-label="Retirer la photo ${i + 1}">×</button></span>`; }).join('')}</div>
+    ${photosForm.length < PHOTOS_MAX ? '<input type="file" id="photosFichier" accept="image/*" multiple><small>Prenez une photo ou choisissez-en dans la galerie. Elles sont réduites avant l\'envoi.</small>' : '<small>Nombre maximal de photos atteint.</small>'}</div>`;
+}
+const majZonePhotos = () => { const z = $('#zonePhotos'); if (z) z.outerHTML = zonePhotos(); };
+A.retirerPhoto = d => { photosForm.splice(+d.i, 1); majZonePhotos(); };
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'photosFichier') return;
+  const fichiers = Array.from(e.target.files || []).filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name)); e.target.value = '';
+  let refus = 0;
+  for (const f of fichiers) { if (photosForm.length >= PHOTOS_MAX) { refus++; continue; } try { photosForm.push({ d: await reduirePhoto(f) }); } catch (x) { refus++; } majZonePhotos(); }
+  if (refus) toast(`${refus} photo${refus > 1 ? 's' : ''} non ajoutée${refus > 1 ? 's' : ''} (${PHOTOS_MAX} au plus, images seulement).`, 'crit');
+});
+async function enregistrerPhotos(clientId) { // enregistre les nouvelles photos du formulaire et rend la liste des identifiants
+  const ids = [];
+  for (const p of photosForm) { if (p.id) { ids.push(p.id); continue; } const id = await sauver('photos', Object.assign({ d: p.d, le: auj() }, clientId ? { clientId } : {})); PHOTOS[id] = p.d; ids.push(id); }
+  return ids;
+}
+async function effacerPhotosLibres(ids, sauf) { // supprime les photos qui ne servent plus à aucune tâche ni aucun signalement
+  for (const id of ids || []) { const pris = S.taches.some(t => t.id !== sauf && (t.photos || []).includes(id)) || S.signalements.some(s => s.id !== sauf && (s.photos || []).includes(id)); if (!pris) { await effacer('photos', id); delete PHOTOS[id]; } }
+}
+
+// ---- Page Tâches
+VUES.taches = ['Tâches à faire', function () {
+  const cat = CATS_TACHE[ui.ongletTaches] ? ui.ongletTaches : 'travaux', a = auj(), nouveaux = tri(signalementsNouveaux(), s => s.quand || 0).reverse();
+  const rang = t => (t.statut === 'encours' ? '0' : '1') + ({ haute: '0', normale: '1', basse: '2' }[t.priorite] || '1') + (t.echeance || '9999') + (t.creeLe || '');
+  const ouvertes = tri(tachesOuvertes(cat), rang), faites = tri(S.taches.filter(t => t.statut === 'fait' && t.categorie === cat), t => t.faitLe || '').reverse().slice(0, 30);
+  const onglet = k => `<button type="button" role="tab" aria-selected="${cat === k}" data-a="onglet" data-k="ongletTaches" data-v="${k}">${CATS_TACHE[k]} <span class="doux num">${tachesOuvertes(k).length}</span></button>`;
+  const carteTache = t => {
+    const sg = t.signalementId && parId('signalements', t.signalementId), retard = tacheEnRetard(t), id = esc(t.id);
+    return `<li class="tache${t.statut === 'fait' ? ' faite' : ''}" data-tache="${id}"><div><b>${esc(t.titre)}</b> ${t.statut === 'encours' ? pill('En cours', 'info') : ''}${t.statut !== 'fait' && t.priorite === 'haute' ? pill('Urgent', 'crit') : ''}${t.statut !== 'fait' && t.priorite === 'basse' ? pill('Quand possible') : ''}${retard ? pill('En retard', 'crit') : ''}
+      <div class="doux petit">${esc([t.lieu, t.statut === 'fait' ? 'fait le ' + fDate(t.faitLe) : t.echeance ? 'pour le ' + fDate(t.echeance) : '', t.recurrence ? `à refaire tous les ${t.recurrence} jours` : '', sg ? 'signalé par ' + nomProprio(sg.clientId) : ''].filter(Boolean).join(' · '))}</div>
+      ${t.description ? `<div class="petit description">${esc(t.description)}</div>` : ''}${vignettes(t.photos)}</div>
+      <span class="actions">${t.statut === 'afaire' ? btn('Commencer', 'tacheStatut', `data-id="${id}" data-v="encours"`, 'mini') : ''}${t.statut !== 'fait' ? btn('Terminer', 'tacheStatut', `data-id="${id}" data-v="fait"`, 'mini primaire') : btn('Rouvrir', 'tacheStatut', `data-id="${id}" data-v="afaire"`, 'mini')}${btn('Modifier', 'formTache', `data-id="${id}"`, 'mini')}</span></li>`;
+  };
+  return entete('Tâches à faire', 'Les travaux et l\'entretien du site. Les problèmes signalés par les clients arrivent ici : chacun devient une tâche de travaux ou d\'entretien, ou est classé.', btn('Nouvelle tâche', 'formTache', `data-cat="${cat}"`, 'primaire')) +
+    (nouveaux.length ? `<section class="carte" id="signalementsRecus"><header><h2>Problèmes signalés par les clients</h2><span class="doux petit">${nouveaux.length} à traiter</span></header><ul class="liste">${nouveaux.map(s => `<li class="tache" data-signal="${esc(s.id)}"><div><b>${esc(s.lieu || 'Lieu non précisé')}</b> · ${esc(nomProprio(s.clientId))} <span class="doux petit">le ${fDate(s.creeLe)}</span>
+      <div class="petit description">${esc(s.description)}</div>${vignettes(s.photos)}</div>
+      <span class="actions">${btn('Tâche de travaux', 'signalVersTache', `data-id="${esc(s.id)}" data-cat="travaux"`, 'mini primaire')}${btn('Tâche d\'entretien', 'signalVersTache', `data-id="${esc(s.id)}" data-cat="entretien"`, 'mini primaire')}${btn('Classer', 'signalClasser', `data-id="${esc(s.id)}"`, 'mini')}</span></li>`).join('')}</ul></section>` : '') +
+    `<div class="onglets" role="tablist">${Object.keys(CATS_TACHE).map(onglet).join('')}</div>
+    <section class="carte" id="listeTaches"><header><h2>${CATS_TACHE[cat]} à faire</h2><span class="doux petit num">${ouvertes.length} tâche${ouvertes.length > 1 ? 's' : ''}${ouvertes.filter(tacheEnRetard).length ? `, dont ${ouvertes.filter(tacheEnRetard).length} en retard` : ''}</span></header>
+      ${ouvertes.length ? `<ul class="liste">${ouvertes.map(carteTache).join('')}</ul>` : `<p class="vide">Aucune tâche ${cat === 'travaux' ? 'de travaux' : "d'entretien"} en attente.</p>`}</section>
+    ${faites.length ? `<section class="carte"><header><h2>${CATS_TACHE[cat]} terminés</h2><button type="button" class="lien petit" data-a="onglet" data-k="tachesFaites" data-v="${ui.tachesFaites ? '' : '1'}">${ui.tachesFaites ? 'Masquer' : `Afficher (${faites.length})`}</button></header>${ui.tachesFaites ? `<ul class="liste">${faites.map(carteTache).join('')}</ul>` : ''}</section>` : ''}`;
+}];
+A.formTache = d => {
+  const ex = d.id ? parId('taches', d.id) : null, t = ex || Object.assign({ categorie: CATS_TACHE[d.cat] ? d.cat : 'travaux', priorite: 'normale', statut: 'afaire' }, d.pre || {});
+  photosForm = (t.photos || []).map(id => ({ id })); const lieux = lieuxPossibles();
+  ouvrirForm({
+    titre: ex ? 'Modifier la tâche' : d.pre ? 'Créer la tâche' : 'Nouvelle tâche', large: true, intro: d.intro || '', htmlApres: zonePhotos(),
+    champs: [{ n: 'titre', label: 'Tâche', req: true, val: t.titre, plein: true }, { n: 'categorie', label: 'Catégorie', type: 'select', val: t.categorie, options: Object.entries(CATS_TACHE) },
+      { n: 'lieu', label: 'Lieu', type: 'select', val: t.lieu || '', options: [['', '— non précisé —']].concat(Array.from(new Set(lieux.concat(t.lieu || []))).filter(Boolean).map(l => [l, l])) },
+      { n: 'priorite', label: 'Priorité', type: 'select', val: t.priorite || 'normale', options: Object.keys(PRIORITES).map(k => [k, PRIORITES[k][0]]) }, { n: 'echeance', label: 'À faire pour le', type: 'date', val: t.echeance },
+      { n: 'recurrence', label: 'À refaire tous les (jours)', type: 'number', val: t.recurrence || '', aide: 'Pour un entretien régulier : une fois terminée, la tâche est reprogrammée. Vide : une seule fois.' },
+      { n: 'description', label: 'Détails', type: 'textarea', val: t.description, plein: true }],
+    onOk: async v => {
+      if (v.recurrence != null && (v.recurrence < 1 || v.recurrence > 3650 || v.recurrence % 1)) throw new Error('La périodicité est un nombre de jours entier.');
+      const photos = await enregistrerPhotos(''), retirees = (t.photos || []).filter(id => !photos.includes(id));
+      const o = Object.assign({}, t, { titre: v.titre, categorie: v.categorie, lieu: v.lieu, priorite: v.priorite, echeance: v.echeance || '', recurrence: v.recurrence || 0, description: v.description, photos, creeLe: t.creeLe || auj() });
+      const id = await sauver('taches', o); await effacerPhotosLibres(retirees, id);
+      if (d.signalementId) { const s = parId('signalements', d.signalementId); if (s) await sauver('signalements', Object.assign({}, s, { statut: 'tache', tacheId: id })); }
+      ui.ongletTaches = v.categorie; photosForm = [];
+    },
+    supprimer: ex ? async () => { await effacer('taches', ex.id); await effacerPhotosLibres(ex.photos, ex.id); if (ex.signalementId) { const s = parId('signalements', ex.signalementId); if (s && s.statut === 'tache') await sauver('signalements', Object.assign({}, s, { statut: 'nouveau', tacheId: '' })); } } : null
+  });
+};
+A.tacheStatut = d => action(async () => {
+  const t = parId('taches', d.id); if (!t) return;
+  await sauver('taches', Object.assign({}, t, { statut: d.v, faitLe: d.v === 'fait' ? auj() : '' }));
+  const s = t.signalementId && parId('signalements', t.signalementId);
+  if (s && d.v === 'fait' && s.statut !== 'regle') await sauver('signalements', Object.assign({}, s, { statut: 'regle', regleLe: auj() }));
+  if (s && d.v !== 'fait' && s.statut === 'regle') await sauver('signalements', Object.assign({}, s, { statut: 'tache', regleLe: '' }));
+  if (d.v === 'fait' && t.recurrence > 0) { const n = Object.assign({}, t, { statut: 'afaire', faitLe: '', echeance: plusJours(auj(), t.recurrence), creeLe: auj(), photos: [], signalementId: '' }); delete n.id; await sauver('taches', n); toast(`Tâche terminée. Elle est reprogrammée pour le ${fDate(n.echeance)}.`); }
+  else if (d.v === 'fait') toast(s ? `Tâche terminée : ${nomProprio(s.clientId)} verra son signalement « réglé ».` : 'Tâche terminée.');
+});
+A.signalVersTache = d => {
+  const s = parId('signalements', d.id); if (!s) return; const debut = String(s.description || '').split(/[.\n]/)[0].trim();
+  A.formTache({ cat: d.cat, signalementId: s.id, intro: `Signalé par ${nomProprio(s.clientId)} le ${fDate(s.creeLe)}. Le client verra « Pris en compte », puis « Réglé » quand la tâche sera terminée.`, pre: { categorie: d.cat, titre: debut.length > 70 ? debut.slice(0, 67) + '…' : debut, lieu: s.lieu || '', description: s.description || '', photos: (s.photos || []).slice(), signalementId: s.id, priorite: 'normale', statut: 'afaire' } });
+};
+A.signalClasser = d => {
+  const s = parId('signalements', d.id); if (!s) return;
+  ouvrirForm({ titre: 'Classer ce signalement', ok: 'Classer', intro: 'Aucune tâche ne sera créée. Le client verra « Classé », avec votre réponse si vous en écrivez une.', champs: [{ n: 'reponse', label: 'Réponse au client (facultatif)', type: 'textarea', plein: true, val: s.reponse }], onOk: v => sauver('signalements', Object.assign({}, s, { statut: 'classe', reponse: v.reponse })) });
+};
+
+// ---- Espace client : onglet « Signaler un problème »
+function signalerClient(p) {
+  const mes = tri(S.signalements.filter(s => s.clientId === p.id), s => s.quand || 0).reverse().slice(0, 30), cl = `data-client="${esc(p.id)}"`;
+  return `<section class="carte"><header><h2>Signaler un problème</h2>${btn('Nouveau signalement', 'formSignalement', cl, 'primaire')}</header>
+    <p>Une clôture abîmée, un abreuvoir qui fuit, une lampe en panne, un sol dangereux : prévenez l'écurie en quelques mots, avec des photos si possible.</p>
+    <p class="petit doux">Pour un cheval blessé ou une urgence, téléphonez directement à l'écurie${(C().ecurie || {}).tel ? ' : ' + esc(C().ecurie.tel) : ''}.</p></section>
+    <section class="carte"><h2>Mes signalements</h2>${mes.length ? `<ul class="liste">${mes.map(s => `<li class="tache"><div><b>${esc(s.lieu || 'Lieu non précisé')}</b> ${pill(STATUTS_SIGNAL[s.statut] ? STATUTS_SIGNAL[s.statut][0] : 'Envoyé', (STATUTS_SIGNAL[s.statut] || ['', 'info'])[1])} <span class="doux petit">le ${fDate(s.creeLe)}</span><div class="petit description">${esc(s.description)}</div>${s.reponse ? `<div class="petit"><b>Réponse de l'écurie :</b> ${esc(s.reponse)}</div>` : ''}${vignettes(s.photos)}</div></li>`).join('')}</ul>` : '<p class="vide">Vous n\'avez encore rien signalé.</p>'}</section>`;
+}
+A.formSignalement = d => {
+  const p = proprio(d.client); if (!p) return; photosForm = [];
+  ouvrirForm({
+    titre: 'Signaler un problème', large: true, ok: 'Envoyer à l\'écurie', htmlApres: zonePhotos(),
+    champs: [{ n: 'lieu', label: 'Où ?', type: 'select', req: true, val: '', options: [['', '— choisir —']].concat(lieuxPossibles().map(l => [l, l])) },
+      { n: 'description', label: 'Que se passe-t-il ?', type: 'textarea', req: true, plein: true, aide: 'Décrivez le problème et, si besoin, l\'endroit précis (numéro du paddock, du box…).' }],
+    onOk: async v => {
+      if (v.description.length > 2000) throw new Error('La description est trop longue (2 000 caractères au plus).');
+      const photos = await enregistrerPhotos(p.id);
+      await sauver('signalements', { clientId: p.id, lieu: v.lieu, description: v.description, photos, statut: 'nouveau', creeLe: auj(), quand: Date.now() });
+      photosForm = []; toast('Signalement envoyé. Merci !');
+    }
+  });
+};
+A.allerA = d => { if (formCourant) fermerForm(); location.hash = d.v; };
 
 // ================= Soins et santé =================
 VUES.soins = ['Soins et santé', function () {
@@ -3370,7 +3721,7 @@ VUES.finances = ['Suivi financier', function () {
     <section class="carte"><h2>Charges fixes mensuelles</h2><div class="defile"><table><thead><tr><th>Poste</th><th class="d">Montant TTC</th><th class="d">TVA</th><th class="d">Montant ${lib}</th></tr></thead><tbody>
       ${c.charges.map((x, i) => `<tr data-a="formCharge" data-i="${i}" tabindex="0"><td>${esc(x.nom)}</td><td class="d num">${eur0(x.montant)}</td><td class="d num">${x.tva ? pct(x.tva) : '<span class="doux">sans TVA</span>'}</td><td class="d num">${eur(hors(x.montant, x.tva))}</td></tr>`).join('') || '<tr><td colspan="4" class="vide">Aucune charge saisie.</td></tr>'}</tbody>
       ${c.charges.length ? `<tfoot><tr><td>Total</td><td class="d num">${eur0(chT)}</td><td></td><td class="d num">${eur(chH)}</td></tr></tfoot>` : ''}</table></div>
-      <p class="petit doux">Le coût de revient par pension (alimentation, entretien des sols, part de charges) reste détaillé dans le classeur Excel de rentabilité.</p></section>`;
+      <p class="petit">Le coût de revient de chaque pension, le point mort et le simulateur sont dans <button type="button" class="lien" data-a="nav" data-v="rentabilite">Rentabilité</button>.</p></section>`;
 }];
 A.formCharge = d => {
   const c = C(), i = d.i == null ? -1 : +d.i, x = i >= 0 ? c.charges[i] : { tva: 0.2 };
@@ -3514,7 +3865,8 @@ async function demarrer(memo) {
   db.doc('config/plan').onSnapshot(s => { S.plan = s.exists ? s.data() : null; recu('plan'); }, panne);
   db.doc('config/corbeille').onSnapshot(s => { S.corbeille = s.exists ? (s.data().l || []) : []; }, () => {});
   const limite = plusJours(auj(), -45);
-  COLS.forEach(c => (c === 'reservations' || c === 'cours' ? db.collection(c).where('date', '>=', limite) : db.collection(c)).onSnapshot(s => { S[c] = s.docs.map(x => Object.assign({ id: x.id }, x.data())); recu(c); }, panne));
+  S.recu.photos = true; // les photos ne sont lues qu'à l'affichage
+  COLS.filter(c => c !== 'photos').forEach(c => (c === 'reservations' || c === 'cours' ? db.collection(c).where('date', '>=', limite) : db.collection(c)).onSnapshot(s => { S[c] = s.docs.map(x => Object.assign({ id: x.id }, x.data())); recu(c); }, panne));
   if (NUAGE) { db.collection('acces').onSnapshot(s => { S.acces = s.docs.map(x => Object.assign({ id: x.id }, x.data())); planRender(); }, () => {}); db.collection('inscriptions').onSnapshot(s => { S.inscriptions = s.docs.map(x => Object.assign({ id: x.id }, x.data())); planRender(); }, () => {}); suivreClients(); }
   try { const u = await window.claude.use('user'); const peut = u && u.can ? await u.can('data.write') : null; if (peut === false) { S.lecture = true; planRender(); } } catch (e) { /* droit inconnu : on laisse les champs actifs */ }
 }
