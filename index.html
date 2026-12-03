@@ -336,7 +336,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 </div>
 <div id="modale" hidden></div>
 <div id="toasts" aria-live="polite"></div>
-<script>window.BALMON_VERSION = "2026-12-02T11:38";</script>
+<script>window.BALMON_VERSION = "2026-12-03T15:08";</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
@@ -351,7 +351,7 @@ fieldset.champ{border:0;padding:0;margin:0}
   var persistant = true;
   try { fs.enablePersistence({ synchronizeTabs: true }).catch(function () { persistant = false; signaler('etat'); }); } catch (e) { persistant = false; }
   var racine = fs.collection('ecuries').doc(REGL.ecurie || 'balmon');
-  var images = {}, morceaux = {}, attente = 0, utilisateur = null, role = '', clientId = '', enLigne = navigator.onLine !== false, derniereErreur = '';
+  var images = {}, morceaux = {}, attente = 0, utilisateur = null, role = '', clientId = '', prestataireId = '', nomAcces = '', enLigne = navigator.onLine !== false, derniereErreur = '';
   function clone(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
   function signaler(type, message) { try { window.dispatchEvent(new CustomEvent('balmon-nuage', { detail: { type: type, message: message || '' } })); } catch (e) { /* sans conséquence */ } }
   window.addEventListener('online', function () { enLigne = true; signaler('etat'); });
@@ -527,7 +527,7 @@ fieldset.champ{border:0;padding:0;margin:0}
     utilisateur = u;
     var moi = racine.collection('acces').doc(u.uid), demande = false;
     finAcces = moi.onSnapshot(function (s) {
-      if (s.exists) { role = (s.data() || {}).role || 'gestion'; clientId = (s.data() || {}).clientId || ''; if (!demarre) { demarre = true; ecouterImages().then(function () { retirerEcran(); ouvert(); }); } return; }
+      if (s.exists) { var av = role + '|' + clientId + '|' + prestataireId; role = (s.data() || {}).role || 'gestion'; clientId = (s.data() || {}).clientId || ''; prestataireId = (s.data() || {}).prestataireId || ''; nomAcces = (s.data() || {}).nom || ''; if (demarre && av !== role + '|' + clientId + '|' + prestataireId) { location.reload(); return; } if (!demarre) { demarre = true; ecouterImages().then(function () { retirerEcran(); ouvert(); }); } return; }
       if (demarre) { location.reload(); return; } // accès retiré pendant l'utilisation
       attenteAcces(u, '');
       if (!demande) { demande = true; var nom = u.displayName || ''; try { nom = nom || sessionStorage.getItem('balmon:nom') || ''; } catch (e) { /* facultatif */ } racine.collection('inscriptions').doc(u.uid).set({ email: u.email || '', nom: nom, quand: Date.now() }).catch(function (e) { attenteAcces(u, texteErreur(e)); }); }
@@ -536,7 +536,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 
   window.claude = {
     local: true, nuage: true,
-    etat: function () { return { mode: 'nuage', premiere: false, inclus: null, enLigne: enLigne, attente: attente, persistant: persistant, email: utilisateur ? utilisateur.email || '' : '', uid: utilisateur ? utilisateur.uid : '', role: role, clientId: clientId, erreur: derniereErreur, projet: (REGL.config || {}).projectId || '' }; },
+    etat: function () { return { mode: 'nuage', premiere: false, inclus: null, enLigne: enLigne, attente: attente, persistant: persistant, email: utilisateur ? utilisateur.email || '' : '', uid: utilisateur ? utilisateur.uid : '', role: role, clientId: clientId, prestataireId: prestataireId, nom: nomAcces, erreur: derniereErreur, projet: (REGL.config || {}).projectId || '' }; },
     donneesIncluses: function () { return null; },
     image: function (id) { return images[id] || ''; },
     garderImage: garderImage,
@@ -974,11 +974,11 @@ const pill = (t, c) => `<span class="pill ${c || ''}">${esc(t)}</span>`;
 const propre = o => JSON.parse(JSON.stringify(o));
 
 // ================= État =================
-const COLS = ['chevaux', 'proprietaires', 'factures', 'soins', 'agenda', 'consos', 'mouvements', 'stocks', 'reservations', 'cours', 'demandes', 'cameras', 'compteurs', 'taches', 'signalements', 'photos'];
+const COLS = ['chevaux', 'proprietaires', 'factures', 'soins', 'agenda', 'consos', 'mouvements', 'stocks', 'reservations', 'cours', 'demandes', 'cameras', 'compteurs', 'taches', 'signalements', 'photos', 'prestataires', 'heures'];
 const S = { pret: false, lent: false, config: null, plan: null, corbeille: [], recu: {}, lecture: false };
 COLS.forEach(c => { S[c] = []; });
 const ui = {
-  vue: 'tableau-de-bord', cheval: null, proprio: null, qChevaux: '', fPension: '', fStatut: 'presents', qProprios: '', qPens: '', sellerie: '', ongletTaches: 'travaux', tachesFaites: '', simu: null,
+  vue: 'tableau-de-bord', cheval: null, proprio: null, qChevaux: '', fPension: '', fStatut: 'presents', qProprios: '', qPens: '', sellerie: '', ongletTaches: 'travaux', tachesFaites: '', simu: null, presta: null, prestaVu: null, moisHeures: '',
   periode: auj().slice(0, 7), fFact: 'toutes', ongletSoins: 'echeances', fSoin: '', semaine: lundi(auj()), ongletReg: 'mouvements',
   jour: auj(), jourClient: auj(), client: null, ongletClient: 'reserver', modeClient: false,
   menus: {}, dernier: {}, planEdition: false, planNiveau: null, planVue: {}, calques: { limites: true, parcelles: false, zones: true, camera: true, eau: true, reseau: true, securite: true }
@@ -1229,7 +1229,7 @@ const MENUS = [
   { id: 'clients', nom: 'Clients', ic: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.3c2.1.8 3.5 2.9 3.5 5.7"/>', vues: ['proprietaires', 'pensionnaires', 'selleries', 'reservations', 'cours', 'espace-client'] },
   { id: 'site', nom: 'Le site', ic: '<path d="M12 21s7-6.1 7-11.5a7 7 0 0 0-14 0C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', vues: ['plan', 'cameras', 'energie', 'taches'] },
   { id: 'stocks', nom: 'Stocks', ic: '<path d="M4 9l8-5 8 5v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M8 20v-6h8v6M8 14l8 6M16 14l-8 6"/>', vues: ['stocks'] },
-  { id: 'gestion', nom: 'Gestion', ic: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>', vues: ['facturation', 'tarifs'] },
+  { id: 'gestion', nom: 'Gestion', ic: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>', vues: ['facturation', 'tarifs', 'prestataires'] },
   { id: 'rentabilite', nom: 'Rentabilité', ic: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/><path d="M15 6l3-3 3 3"/>', vues: ['rentabilite', 'finances'] },
   { id: 'reglages', nom: 'Réglages', ic: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>', vues: ['reglages'] }
 ];
@@ -1257,6 +1257,7 @@ function pastilles() {
   const en = alertesConso().length; if (en) b.energie = [en, ''];
   const cp = S.cameras.filter(x => x.statut === 'panne').length; if (cp) b.cameras = [cp, ''];
   const sg = signalementsNouveaux().length, tr = S.taches.filter(tacheEnRetard).length; if (sg + tr) b.taches = [sg + tr, sg ? 'w' : ''];
+  const hv = heuresAValider().length; if (hv) b.prestataires = [hv, 'w'];
   return b;
 }
 function renderNav() {
@@ -1800,14 +1801,18 @@ A.formDemande = d => {
 
 // ================= Espace client =================
 VUES['espace-client'] = ['Espace client', function () {
+  if (CLIENT() && !monClient()) return espacePresta(monPresta());
+  if (!CLIENT() && ui.prestaVu && presta(ui.prestaVu)) return espacePresta(ui.prestaVu);
   const p = ui.client && proprio(ui.client), liste = tri(proprietairesSeuls(), x => min(x.nom)), listeP = tri(pensionnaires(), x => min(x.nom));
   const limite = CLIENT() ? '' : `<div class="bandeau info"><span><b>Aperçu.</b> ${NUAGE ? "Cet espace s'ouvre avec un compte de l'écurie : c'est ce que verra le client." : "Cet espace fonctionne depuis un appareil de l'écurie ou d'un membre de votre organisation Claude."} Les clients ne peuvent pas encore s'y connecter avec leur propre compte.</span></div>`;
   if (!p) {
     ui.client = null;
     return entete('Espace client', 'Ce que voit un propriétaire ou un pensionnaire sur son téléphone : ses réservations, les cours collectifs, les soins de ses chevaux et ses factures.') + limite +
-      `<section class="carte"><h2>Qui êtes-vous ?</h2>${liste.length ? `<h3>Propriétaires</h3><div class="actions">${liste.map(x => btn(x.nom, 'choisirClient', `data-id="${esc(x.id)}"`)).join('')}</div>` : '<p class="vide">Aucun propriétaire enregistré.</p>'}${listeP.length ? `<h3>Pensionnaires</h3><div class="actions">${listeP.map(x => btn(x.nom, 'choisirClient', `data-id="${esc(x.id)}"`)).join('')}</div>` : ''}</section>`;
+      `<section class="carte"><h2>Qui êtes-vous ?</h2>${liste.length ? `<h3>Propriétaires</h3><div class="actions">${liste.map(x => btn(x.nom, 'choisirClient', `data-id="${esc(x.id)}"`)).join('')}</div>` : '<p class="vide">Aucun propriétaire enregistré.</p>'}${listeP.length ? `<h3>Pensionnaires</h3><div class="actions">${listeP.map(x => btn(x.nom, 'choisirClient', `data-id="${esc(x.id)}"`)).join('')}</div>` : ''}${S.prestataires.some(x => x.actif !== false) ? `<h3>Prestataires</h3><div class="actions">${tri(S.prestataires.filter(x => x.actif !== false), x => min(x.nom)).map(x => btn(x.nom, 'choisirPrestaVu', `data-id="${esc(x.id)}"`)).join('')}</div>` : ''}</section>`;
   }
-  const chx = chevauxDe(p.id), ids = new Set(chx.map(c => c.id)), a = auj(), cl = `data-client="${esc(p.id)}"`, o = ui.ongletClient;
+  const chx = chevauxDe(p.id), ids = new Set(chx.map(c => c.id)), a = auj(), cl = `data-client="${esc(p.id)}"`, pidH = CLIENT() ? monPresta() : (prestaDuClient(p.id) || { id: '' }).id;
+  if (ui.ongletClient === 'heures' && !pidH) ui.ongletClient = 'reserver';
+  const o = ui.ongletClient;
   const ong = (k, t) => `<button type="button" role="tab" aria-selected="${o === k}" data-a="onglet" data-k="ongletClient" data-v="${k}">${t}</button>`;
   let corps = '';
   if (o === 'reserver') {
@@ -1824,6 +1829,8 @@ VUES['espace-client'] = ['Espace client', function () {
   } else if (o === 'factures') {
     const fa = tri(S.factures.filter(f => f.proprietaireId === p.id), f => f.numero).reverse().map(f => ({ f, t: totaux(f) })), du = somme(fa, x => x.t.reste);
     corps = `<section class="carte"><header><h2>Mes factures</h2>${du > 0.005 ? pill('Reste dû ' + eur(du), 'warn') : pill('Tout est réglé', 'ok')}</header>${fa.length ? tableFactures(fa, true, true) : '<p class="vide">Aucune facture.</p>'}</section>`;
+  } else if (o === 'heures') {
+    corps = heuresPresta(pidH);
   } else if (o === 'signaler') {
     corps = signalerClient(p);
   } else if (o === 'appli') {
@@ -1833,9 +1840,9 @@ VUES['espace-client'] = ['Espace client', function () {
     corps = `<section class="carte"><h2>Caméras</h2>${cams.length ? `<ul class="liste">${cams.map(k => `<li><div><b>${esc(k.nom)}</b> · ${esc(k.zone)}</div>${lienSur(k.lien) ? `<a class="btn mini" href="${esc(k.lien)}" target="_blank" rel="noopener">Voir le direct</a>` : pill('Lien à venir')}</li>`).join('')}</ul>` : "<p class=\"vide\">Aucune caméra n'est ouverte aux propriétaires pour le moment.</p>"}</section>`;
   }
   return (ui.modeClient && logoURL() ? `<img class="logo-f" src="${logoURL()}" alt="${esc(C().ecurie.nom)}">` : '') + entete('Espace de ' + p.nom, `${estPens(p) ? (chx.length ? 'Monte ' + chx.map(c => esc(c.nom) + (proprio(c.proprietaireId) ? ` (${esc(nomProprio(c.proprietaireId))})` : '')).join(', ') : 'Aucun cheval monté en ce moment') : chx.length ? chx.map(c => esc(c.nom)).join(', ') : 'Aucun cheval en pension'}${p.codeSellerie ? ` · <span class="sellerie-code">${esc(p.sellerie || 'Sellerie')}, code <b class="num">${esc(p.codeSellerie)}</b></span>` : ''}`, (CLIENT() ? btnInstall() + btn('Se déconnecter', 'deconnexionClient') : btn('Changer de client', 'choisirClient', 'data-id=""') + btn(ui.modeClient ? 'Revenir à la gestion' : 'Affichage client seul', 'modeClient'))) + (ui.modeClient ? '' : limite) +
-    `<div class="onglets" role="tablist">${ong('reserver', 'Réserver')}${ong('cours', 'Cours collectifs')}${ong('soins', 'Soins')}${ong('factures', 'Factures')}${ong('signaler', 'Signaler un problème')}${ong('cameras', 'Caméras')}${ong('appli', 'Application')}</div>${corps}`;
+    `<div class="onglets" role="tablist">${ong('reserver', 'Réserver')}${ong('cours', 'Cours collectifs')}${ong('soins', 'Soins')}${ong('factures', 'Factures')}${pidH ? ong('heures', 'Mes heures') : ''}${ong('signaler', 'Signaler un problème')}${ong('cameras', 'Caméras')}${ong('appli', 'Application')}</div>${corps}`;
 }];
-A.choisirClient = d => { ui.client = d.id || null; if (!d.id) ui.modeClient = false; planRender(); };
+A.choisirClient = d => { ui.client = d.id || null; ui.prestaVu = null; if (!d.id) ui.modeClient = false; planRender(); };
 A.modeClient = () => { ui.modeClient = !ui.modeClient; planRender(); };
 
 // ================= Caméras =================
@@ -2826,9 +2833,9 @@ function carteNuage() {
   return `<section class="carte" id="carteNuage"><header><h2>Synchronisation et accès</h2>${pill(texteSynchro(), !e.enLigne || e.attente ? 'or' : 'ok')}</header>
     <p>Les données sont enregistrées dans Firebase et se synchronisent toutes seules entre les appareils connectés. Sans connexion, l'application continue de fonctionner : les saisies partent au retour du réseau.</p>
     <dl class="fiche"><dt>Compte connecté</dt><dd>${esc(e.email)}</dd><dt>Projet Firebase</dt><dd>${esc(e.projet)}</dd>${e.persistant ? '' : '<dt>Hors connexion</dt><dd>Indisponible dans ce navigateur (navigation privée ?)</dd>'}</dl>
-    ${dem.length ? `<h3>Demandes d'accès</h3><ul class="liste">${dem.map(q => `<li><div><b>${esc(q.nom || 'Sans nom')}</b> · ${esc(q.email)}<br><span class="doux petit">Demande du ${fQuand(q.quand)}</span></div><span class="actions">${btn('Espace client', 'autoriserClient', `data-id="${esc(q.id)}"`, 'primaire mini')}${btn('Gestion de l\'écurie', 'autoriserAcces', `data-id="${esc(q.id)}"`, 'mini')}${btn('Refuser', 'refuserAcces', `data-id="${esc(q.id)}"`, 'mini')}</span></li>`).join('')}</ul>` : ''}
+    ${dem.length ? `<h3>Demandes d'accès</h3><ul class="liste">${dem.map(q => `<li><div><b>${esc(q.nom || 'Sans nom')}</b> · ${esc(q.email)}<br><span class="doux petit">Demande du ${fQuand(q.quand)}</span></div><span class="actions">${btn('Espace client', 'autoriserClient', `data-id="${esc(q.id)}"`, 'primaire mini')}${btn('Prestataire', 'autoriserPresta', `data-id="${esc(q.id)}"`, 'mini')}${btn('Gestion de l\'écurie', 'autoriserAcces', `data-id="${esc(q.id)}"`, 'mini')}${btn('Refuser', 'refuserAcces', `data-id="${esc(q.id)}"`, 'mini')}</span></li>`).join('')}</ul>` : ''}
     <h3>Personnes autorisées</h3><ul class="liste">${acces.map(a => `<li><div><b>${esc(a.nom || a.email)}</b>${a.nom ? ' · ' + esc(a.email) : ''}${a.id === e.uid ? ' ' + pill('vous', 'info') : ''}<br><span class="doux petit">${esc(texteRole(a))}</span></div>${a.id === e.uid ? '' : `<button type="button" class="lien petit" data-a="retirerAcces" data-id="${esc(a.id)}">Retirer</button>`}</li>`).join('') || '<li class="vide">Liste en cours de chargement…</li>'}</ul>
-    <p class="petit doux">Pour ajouter quelqu'un : la personne ouvre l'application, choisit « Créer mon compte », puis vous l'autorisez ici. « Espace client » la relie à sa fiche de propriétaire ou de pensionnaire : elle ne verra que ses chevaux, leurs soins, ses factures, les réservations et les cours. « Gestion de l'écurie » donne accès à tout.</p>
+    <p class="petit doux">Pour ajouter quelqu'un : la personne ouvre l'application, choisit « Créer mon compte », puis vous l'autorisez ici. « Espace client » la relie à sa fiche de propriétaire ou de pensionnaire : elle ne verra que ses chevaux, leurs soins, ses factures, les réservations et les cours. « Prestataire » la relie à sa fiche de prestataire : elle note ses heures et ne voit que les siennes (et son espace client si elle est aussi cliente). « Gestion de l'écurie » donne accès à tout.</p>
     <div class="actions">${btn('Exporter les données', 'sauvegarde')}${btn('Importer des données', 'importer')}${btn('Se déconnecter', 'deconnexion')}<input type="file" id="importFichier" accept=".json,.html,application/json,text/html" hidden></div></section>`;
 }
 
@@ -3093,16 +3100,19 @@ A.voirSellerie = d => { if (formCourant) fermerForm(); ui.sellerie = d.v; locati
 // et recopie dans config/public la partie des réglages utile aux clients (sans les charges ni les prix du marché).
 const CLIENT = () => NUAGE && window.claude.etat().role === 'client';
 const monClient = () => NUAGE ? window.claude.etat().clientId || '' : '';
-const ONGLETS_CLIENT = ['reserver', 'cours', 'soins', 'factures', 'signaler', 'cameras', 'appli'];
+const ONGLETS_CLIENT = ['reserver', 'cours', 'soins', 'factures', 'heures', 'signaler', 'cameras', 'appli'];
 
 async function demarrerClient(minuterie) {
-  const cid = monClient(), attendus = ['config', 'moi', 'chevaux', 'soins', 'demandes', 'factures', 'reservations', 'cours', 'cameras', 'signalements'];
+  const cid = monClient(), pid = monPresta(), attendus = ['config'].concat(cid ? ['moi', 'chevaux', 'soins', 'demandes', 'factures', 'reservations', 'cours', 'cameras', 'signalements'] : [], pid ? ['heures'] : []);
   ui.vue = 'espace-client'; ui.client = cid; ui.modeClient = true; if (!ONGLETS_CLIENT.includes(ui.ongletClient)) ui.ongletClient = 'reserver';
+  if (!cid && ui.ongletClient !== 'appli') ui.ongletClient = 'heures'; // prestataire qui n'est pas client : seulement ses heures
   S.plan = null;
   const recu = k => { S.recu[k] = true; if (!S.pret && attendus.every(x => S.recu[x])) { S.pret = true; clearTimeout(minuterie); } planRender(); };
   const panne = e => { toast(msgErr(e), 'crit'); if (!S.pret) { S.pret = true; clearTimeout(minuterie); planRender(); } };
   const liste = (c, q, cle) => q.onSnapshot(s => { S[c] = s.docs.map(x => Object.assign({ id: x.id }, x.data())); recu(cle || c); }, panne);
   db.doc('config/public').onSnapshot(s => { S.config = s.exists ? s.data() : null; _C = null; recu('config'); }, panne);
+  if (pid) { S.prestataires = [{ id: pid, nom: window.claude.etat().nom || '', clientId: cid }]; liste('heures', db.collection('heures').where('prestataireId', '==', pid)); }
+  if (!cid) return;
   db.doc('proprietaires/' + cid).onSnapshot(s => { S.proprietaires = s.exists ? [Object.assign({ id: cid }, s.data())] : []; recu('moi'); }, panne);
   const limite = plusJours(auj(), -45);
   liste('chevaux', db.collection('chevaux').where('clientIds', 'array-contains', cid));
@@ -3146,7 +3156,7 @@ function suivreClients() { // lancé au démarrage de l'application de gestion h
 
 // ---- Relier un compte à une fiche client
 const accesDuClient = id => (S.acces || []).find(a => a.role === 'client' && a.clientId === id);
-const texteRole = a => a.role === 'client' ? `Client : ${nomProprio(a.clientId)}${estPens(proprio(a.clientId)) ? ' (pensionnaire)' : ''}` : 'Gestion de l\'écurie';
+const texteRole = a => a.role === 'client' ? [a.clientId ? `Client : ${nomProprio(a.clientId)}${estPens(proprio(a.clientId)) ? ' (pensionnaire)' : ''}` : '', a.prestataireId ? `Prestataire : ${(presta(a.prestataireId) || { nom: 'fiche supprimée' }).nom}` : ''].filter(Boolean).join(' · ') || 'Aucune fiche reliée' : 'Gestion de l\'écurie';
 A.autoriserClient = d => {
   const q = (S.inscriptions || []).find(x => x.id === d.id); if (!q) return;
   const tous = tri(S.proprietaires, p => (estPens(p) ? '1' : '0') + min(p.nom)), parMail = tous.find(p => p.email && min(p.email).trim() === min(q.email).trim());
@@ -3155,7 +3165,7 @@ A.autoriserClient = d => {
     champs: [{ n: 'clientId', label: 'Fiche du client', type: 'select', req: true, plein: true, val: parMail ? parMail.id : '', options: [['', '— choisir —']].concat(tous.map(p => [p.id, `${p.nom} · ${estPens(p) ? 'pensionnaire' : 'propriétaire'}${p.email ? ' · ' + p.email : ''}${accesDuClient(p.id) ? ' · a déjà un compte' : ''}`])), aide: parMail ? 'Fiche trouvée grâce à l\'adresse e-mail.' : 'Aucune fiche n\'a cette adresse e-mail : vérifiez qu\'il s\'agit bien de la bonne personne.' }],
     onOk: async v => {
       const p = proprio(v.clientId); if (!p) throw new Error('Choisissez la fiche du client.');
-      await db.doc('acces/' + q.id).set({ email: q.email || '', nom: q.nom || p.nom, role: 'client', clientId: p.id, depuis: auj(), par: etatNuage().email });
+      await db.doc('acces/' + q.id).set({ email: q.email || '', nom: q.nom || p.nom, role: 'client', origine: 'client', clientId: p.id, prestataireId: (prestaDuClient(p.id) || { id: '' }).id, depuis: auj(), par: etatNuage().email });
       await db.doc('inscriptions/' + q.id).delete(); await synchroClients();
       toast(`${p.nom} peut maintenant ouvrir son espace client.`);
     }
@@ -3498,6 +3508,191 @@ A.formSignalement = d => {
   });
 };
 A.allerA = d => { if (formCourant) fermerForm(); location.hash = d.v; };
+
+// ================= Prestataires et heures réalisées =================
+// L'écurie tient la fiche de chaque prestataire (activité, taux horaire, lien éventuel avec une fiche client).
+// Le prestataire note ses heures depuis son espace ; l'écurie les valide ou les refuse. Une personne à la fois cliente et prestataire
+// n'a qu'un seul compte : son espace réunit alors ses onglets de client et l'onglet « Mes heures ».
+const STATUTS_HEURE = { saisi: ['À valider', 'warn'], valide: ['Validé', 'ok'], refuse: ['Refusé', 'crit'] };
+const ACTIVITES = ['Soins aux chevaux, écurie', 'Enseignement', 'Entretien, travaux', 'Maréchalerie', 'Soins vétérinaires, ostéopathie, dentisterie', 'Administratif', 'Autre'];
+const presta = id => S.prestataires.find(p => p.id === id);
+const monPresta = () => NUAGE ? window.claude.etat().prestataireId || '' : '';
+const prestaDuClient = cid => cid ? S.prestataires.find(p => p.clientId === cid && p.actif !== false) : null;
+const fH = h => { let m = Math.round((+h || 0) * 60); const s = m < 0 ? '-' : ''; m = Math.abs(m); return s + Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''); };
+const enMinutes = t => /^\d{1,2}:\d{2}$/.test(t || '') ? (+t.split(':')[0]) * 60 + (+t.split(':')[1]) : null;
+const heuresDe = (pid, mois) => tri(S.heures.filter(h => h.prestataireId === pid && (!mois || (h.date || '').slice(0, 7) === mois)), h => (h.date || '') + (h.debut || '')).reverse();
+const totalH = (l, st) => somme(l.filter(h => st ? h.statut === st : h.statut !== 'refuse'), h => +h.duree || 0);
+const heuresAValider = () => tri(S.heures.filter(h => h.statut === 'saisi' && presta(h.prestataireId)), h => (h.date || '') + (h.debut || ''));
+const montantH = l => somme(l.filter(h => h.statut !== 'refuse'), h => (+h.duree || 0) * (+(presta(h.prestataireId) || {}).tauxHoraire || 0));
+const moisHeures = () => /^\d{4}-\d{2}$/.test(ui.moisHeures || '') ? ui.moisHeures : (ui.moisHeures = auj().slice(0, 7));
+const decalerMois = (m, n) => { const d = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const navMoisH = () => `${btn('‹', 'moisHeures', 'data-n="-1" aria-label="Mois précédent"')}<b style="text-transform:capitalize;min-width:9em;text-align:center">${fMois(moisHeures())}</b>${btn('›', 'moisHeures', 'data-n="1" aria-label="Mois suivant"')}`;
+const horaires = h => h.debut && h.fin ? `${esc(h.debut)} – ${esc(h.fin)}${+h.pause ? `, pause ${+h.pause} min` : ''}` : '<span class="doux">durée seule</span>';
+const pillHeure = h => pill((STATUTS_HEURE[h.statut] || STATUTS_HEURE.saisi)[0], (STATUTS_HEURE[h.statut] || STATUTS_HEURE.saisi)[1]);
+const accesDuPresta = id => (S.acces || []).find(a => a.role === 'client' && a.prestataireId === id);
+A.moisHeures = d => { ui.moisHeures = decalerMois(moisHeures(), +d.n || 0); planRender(); };
+A.ouvrirPresta = d => { ui.presta = d.id || null; if (ui.vue !== 'prestataires') { ui.vue = 'prestataires'; location.hash = 'prestataires'; } planRender(); };
+
+// ---- Côté écurie
+VUES.prestataires = ['Prestataires', function () {
+  const p = ui.presta && presta(ui.presta); if (p) return fichePresta(p);
+  ui.presta = null;
+  const m = moisHeures(), av = heuresAValider(), duMois = S.heures.filter(h => (h.date || '').slice(0, 7) === m && presta(h.prestataireId));
+  const l = tri(S.prestataires, x => (x.actif === false ? '1' : '0') + min(x.nom));
+  return entete('Prestataires', "Les personnes qui interviennent à l'écurie et les heures qu'elles ont réalisées. Chaque prestataire note ses heures depuis l'application ; vous les validez ici.", (l.length ? btn('Ajouter des heures', 'formHeures') : '') + btn('Nouveau prestataire', 'formPresta', '', 'primaire')) +
+    `<div class="tuiles">
+      <div class="tuile ${av.length ? 'warn' : 'ok'}"><small>Heures à valider</small><b class="num">${fH(totalH(av))}</b><span>${av.length ? av.length + (av.length > 1 ? ' saisies en attente' : ' saisie en attente') : 'Rien en attente'}</span></div>
+      <div class="tuile"><small>Heures de ${fMois(m)}</small><b class="num">${fH(totalH(duMois))}</b><span>dont ${fH(totalH(duMois, 'valide'))} validées</span></div>
+      <div class="tuile"><small>Coût du mois, hors taxes</small><b class="num">${eur0(Math.round(montantH(duMois)))}</b><span>heures × taux horaire de chaque prestataire</span></div>
+    </div>
+    ${av.length ? `<section class="carte"><header><h2>Heures à valider</h2>${btn('Tout valider', 'validerHeures', '', 'primaire mini')}</header><ul class="liste">${av.map(h => `<li><div><b>${esc(presta(h.prestataireId).nom)}</b> · ${JOURS[dt(h.date).getDay()]} ${fDate(h.date)} · ${horaires(h)} · <b class="num">${fH(h.duree)}</b>${h.tache ? `<div class="petit description">${esc(h.tache)}</div>` : ''}</div><span class="actions">${btn('Valider', 'validerHeure', `data-id="${esc(h.id)}"`, 'mini primaire')}${btn('Refuser', 'refuserHeure', `data-id="${esc(h.id)}"`, 'mini')}${btn('Modifier', 'formHeures', `data-id="${esc(h.id)}"`, 'mini')}</span></li>`).join('')}</ul></section>` : ''}
+    <section class="carte"><header><h2>Prestataires</h2><span class="actions">${navMoisH()}</span></header>
+      ${l.length ? `<div class="defile"><table><thead><tr><th>Nom</th><th>Activité</th><th class="d">Taux horaire</th><th class="d">Heures du mois</th><th class="d">À valider</th><th class="d">Montant HT</th>${NUAGE ? '<th>Compte</th>' : ''}</tr></thead><tbody>
+        ${l.map(x => { const hm = heuresDe(x.id, m), at = S.heures.filter(h => h.prestataireId === x.id && h.statut === 'saisi'), a = accesDuPresta(x.id); return `<tr data-a="ouvrirPresta" data-id="${esc(x.id)}" tabindex="0"><td><b>${esc(x.nom)}</b>${x.actif === false ? ' ' + pill('Inactif') : ''}${x.clientId && proprio(x.clientId) ? ' ' + pill('Aussi client', 'info') : ''}</td><td>${esc(x.activite) || '<span class="doux">—</span>'}</td><td class="d num">${+x.tauxHoraire ? eur(x.tauxHoraire) : '<span class="doux">—</span>'}</td><td class="d num">${fH(totalH(hm))}</td><td class="d num">${at.length ? pill(fH(totalH(at)), 'warn') : '<span class="doux">—</span>'}</td><td class="d num">${+x.tauxHoraire ? eur0(Math.round(montantH(hm))) : '<span class="doux">—</span>'}</td>${NUAGE ? `<td>${a ? esc(a.email) : '<span class="doux">Pas de compte</span>'}</td>` : ''}</tr>`; }).join('')}
+      </tbody></table></div>` : `<p class="vide">Aucun prestataire enregistré. Commencez par « Nouveau prestataire ».</p>`}
+      <p class="petit doux">${NUAGE ? "Pour qu'un prestataire note lui-même ses heures : il ouvre l'application, choisit « Créer mon compte », puis vous l'autorisez dans Réglages avec le bouton « Prestataire ». S'il est aussi client, reliez sa fiche de prestataire à sa fiche client : son compte réunit alors les deux." : "Dans l'application en ligne, chaque prestataire peut avoir son propre compte et noter lui-même ses heures. Ici, c'est vous qui les saisissez."}</p></section>`;
+}];
+function fichePresta(p) {
+  const m = moisHeures(), l = heuresDe(p.id, m), at = l.filter(h => h.statut === 'saisi'), a = accesDuPresta(p.id), cl = p.clientId && proprio(p.clientId), dp = `data-presta="${esc(p.id)}"`;
+  return entete(p.nom, [p.activite, p.actif === false ? 'Inactif' : ''].filter(Boolean).map(esc).join(' · ') || 'Prestataire', btn('‹ Tous les prestataires', 'ouvrirPresta', 'data-id=""') + btn('Modifier la fiche', 'formPresta', `data-id="${esc(p.id)}"`) + btn('Ajouter des heures', 'formHeures', dp, 'primaire')) +
+    `<div class="deux"><section class="carte"><h2>Coordonnées</h2><dl class="fiche">
+        <dt>Activité</dt><dd>${esc(p.activite) || '<span class="doux">À renseigner</span>'}</dd>
+        <dt>Téléphone</dt><dd>${p.tel ? `<a href="tel:${esc(p.tel.replace(/\s/g, ''))}">${esc(p.tel)}</a>` : '<span class="doux">—</span>'}</dd>
+        <dt>E-mail</dt><dd>${p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '<span class="doux">—</span>'}</dd>
+        <dt>Taux horaire</dt><dd>${+p.tauxHoraire ? eur(p.tauxHoraire) + ' HT' : '<span class="doux">Non renseigné</span>'}</dd>
+        <dt>Aussi client</dt><dd>${cl ? `<button type="button" class="lien" data-a="ouvrirProprio" data-id="${esc(cl.id)}">${esc(cl.nom)}</button> (${estPens(cl) ? 'pensionnaire' : 'propriétaire'})` : '<span class="doux">Non</span>'}</dd>
+        ${NUAGE ? `<dt>Compte</dt><dd>${a ? esc(a.email) + (a.clientId ? ' · espace client et prestataire' : ' · espace prestataire') : '<span class="doux">Pas encore créé</span>'}</dd>` : ''}
+        ${p.notes ? `<dt>Notes</dt><dd class="description">${esc(p.notes)}</dd>` : ''}</dl></section>
+      <section class="carte"><h2>Bilan de ${fMois(m)}</h2><div class="tuiles serre">
+        <div class="tuile"><small>Heures</small><b class="num">${fH(totalH(l))}</b><span>dont ${fH(totalH(l, 'valide'))} validées</span></div>
+        <div class="tuile ${at.length ? 'warn' : ''}"><small>À valider</small><b class="num">${fH(totalH(at))}</b><span>${at.length ? at.length + (at.length > 1 ? ' saisies' : ' saisie') : 'Rien en attente'}</span></div>
+        <div class="tuile"><small>Montant HT</small><b class="num">${+p.tauxHoraire ? eur0(Math.round(montantH(l))) : '—'}</b><span>${+p.tauxHoraire ? 'au taux de ' + eur(p.tauxHoraire) : 'taux horaire à renseigner'}</span></div></div></section></div>
+    <section class="carte"><header><h2>Heures réalisées</h2><span class="actions">${navMoisH()}${at.length ? btn('Tout valider', 'validerHeures', dp, 'primaire mini') : ''}</span></header>
+      ${l.length ? `<div class="defile"><table><thead><tr><th>Date</th><th>Horaires</th><th class="d">Durée</th><th>Travail effectué</th><th>État</th><th></th></tr></thead><tbody>
+        ${l.map(h => `<tr><td style="white-space:nowrap">${JOURS[dt(h.date).getDay()].slice(0, 3)}. ${fDate(h.date)}</td><td>${horaires(h)}</td><td class="d num"><b>${fH(h.duree)}</b></td><td>${esc(h.tache) || '<span class="doux">—</span>'}${h.statut === 'refuse' && h.motif ? `<div class="petit doux">Motif : ${esc(h.motif)}</div>` : ''}${h.saisiPar === 'ecurie' ? '<div class="petit doux">saisi par l\'écurie</div>' : ''}</td><td>${pillHeure(h)}</td><td><span class="actions">${h.statut === 'saisi' ? btn('Valider', 'validerHeure', `data-id="${esc(h.id)}"`, 'mini primaire') + btn('Refuser', 'refuserHeure', `data-id="${esc(h.id)}"`, 'mini') : ''}${btn('Modifier', 'formHeures', `data-id="${esc(h.id)}"`, 'mini')}</span></td></tr>`).join('')}
+      </tbody></table></div>` : `<p class="vide">Aucune heure notée en ${fMois(m)}.</p>`}</section>`;
+}
+A.formPresta = d => {
+  const p = d.id ? presta(d.id) : null, clients = tri(S.proprietaires, x => (estPens(x) ? '1' : '0') + min(x.nom));
+  ouvrirForm({
+    titre: p ? 'Modifier le prestataire' : 'Nouveau prestataire', large: true,
+    champs: [{ n: 'nom', label: 'Nom', req: true, val: p ? p.nom : '' },
+      { n: 'activite', label: 'Activité', type: 'select', val: p ? p.activite || '' : '', options: [['', '— choisir —']].concat(ACTIVITES.concat(p && p.activite && !ACTIVITES.includes(p.activite) ? [p.activite] : []).map(a => [a, a])) },
+      { n: 'tel', label: 'Téléphone', type: 'tel', val: p ? p.tel || '' : '' }, { n: 'email', label: 'E-mail', type: 'email', val: p ? p.email || '' : '' },
+      { n: 'tauxHoraire', label: 'Taux horaire (€ HT)', type: 'number', val: p && p.tauxHoraire != null ? p.tauxHoraire : '', aide: "Sert à estimer le coût des heures. Le prestataire ne le voit pas dans son espace." },
+      { n: 'clientId', label: "Aussi client de l'écurie", type: 'select', val: p ? p.clientId || '' : '', options: [['', 'Non']].concat(clients.map(x => [x.id, `${x.nom} · ${estPens(x) ? 'pensionnaire' : 'propriétaire'}`])), aide: "Si oui, choisissez sa fiche : un seul compte lui ouvre son espace client et la saisie de ses heures." },
+      { n: 'actif', label: 'Intervient actuellement à l\'écurie', type: 'checkbox', val: p ? p.actif !== false : true },
+      { n: 'notes', label: 'Notes (visibles par l\'écurie seulement)', type: 'textarea', plein: true, val: p ? p.notes || '' : '' }],
+    supprimer: p ? async () => {
+      if (S.heures.some(h => h.prestataireId === p.id)) throw new Error("Ce prestataire a des heures enregistrées : décochez plutôt « Intervient actuellement à l'écurie » pour garder l'historique.");
+      await effacer('prestataires', p.id); await accorderAccesPresta(Object.assign({}, p, { actif: false })); ui.presta = null;
+    } : null,
+    onOk: async v => {
+      if (v.tauxHoraire != null && (v.tauxHoraire < 0 || v.tauxHoraire > 1000)) throw new Error('Le taux horaire semble incorrect.');
+      const autre = v.clientId && S.prestataires.find(x => x.clientId === v.clientId && (!p || x.id !== p.id)); if (autre) throw new Error(`Cette fiche client est déjà reliée au prestataire ${autre.nom}.`);
+      const n = Object.assign({}, p || { creeLe: auj() }, v), id = await sauver('prestataires', n);
+      await accorderAccesPresta(Object.assign({}, n, { id }));
+    }
+  });
+};
+// Tient les comptes à jour quand le lien client ↔ prestataire change (application en ligne).
+// Un compte garde toujours l'espace pour lequel il a été autorisé (son « origine ») ; l'autre espace suit le lien entre les deux fiches.
+async function accorderAccesPresta(p) {
+  if (!NUAGE || CLIENT()) return;
+  const actif = p.actif !== false, lie = actif && p.clientId && proprio(p.clientId) ? p.clientId : '';
+  for (const a of (S.acces || []).filter(x => x.role === 'client')) {
+    const n = Object.assign({}, a); delete n.id;
+    if ((a.origine || (a.clientId ? 'client' : 'prestataire')) === 'client') {   // compte de client : on ajoute ou retire la saisie des heures
+      if (lie && a.clientId === lie) n.prestataireId = p.id; else if (a.prestataireId === p.id) n.prestataireId = '';
+    } else if (a.prestataireId === p.id) {                                        // compte de prestataire : on ajoute ou retire l'espace client
+      n.clientId = lie; if (!actif) n.prestataireId = '';
+    }
+    if ((n.clientId || '') === (a.clientId || '') && (n.prestataireId || '') === (a.prestataireId || '')) continue;
+    if (!n.clientId && !n.prestataireId) await db.doc('acces/' + a.id).delete(); else await db.doc('acces/' + a.id).set(n);
+  }
+}
+A.formHeures = d => {
+  const h = d.id ? S.heures.find(x => x.id === d.id) : null, client = CLIENT(), pid = h ? h.prestataireId : client ? monPresta() : d.presta || ui.presta || '';
+  if (client && h && h.statut !== 'saisi') { toast("Ces heures ont déjà été traitées par l'écurie : elles ne sont plus modifiables.", 'crit'); return; }
+  const actifs = tri(S.prestataires.filter(x => x.actif !== false || x.id === pid), x => min(x.nom));
+  ouvrirForm({
+    titre: h ? 'Modifier des heures' : 'Noter des heures', ok: h ? 'Enregistrer' : client ? "Envoyer à l'écurie" : 'Enregistrer',
+    champs: (client ? [] : [{ n: 'prestataireId', label: 'Prestataire', type: 'select', req: true, plein: true, val: pid, options: [['', '— choisir —']].concat(actifs.map(x => [x.id, x.nom])) }]).concat([
+      { n: 'date', label: 'Date', type: 'date', req: true, val: h ? h.date : auj() },
+      { n: 'debut', label: 'Heure de début', type: 'time', val: h ? h.debut || '' : '' }, { n: 'fin', label: 'Heure de fin', type: 'time', val: h ? h.fin || '' : '' },
+      { n: 'pause', label: 'Pause (minutes)', type: 'number', val: h && h.pause ? h.pause : '' },
+      { n: 'duree', label: 'Ou durée seule (heures)', type: 'number', val: h && !(h.debut && h.fin) ? h.duree : '', aide: 'À remplir seulement sans heures de début et de fin. Exemple : 2,5 pour 2 h 30.' },
+      { n: 'tache', label: 'Travail effectué', type: 'textarea', plein: true, val: h ? h.tache || '' : '' }]),
+    supprimer: h ? async () => { if (client) await essai(() => db.collection('heures').doc(h.id).delete()); else await effacer('heures', h.id); } : null,
+    onOk: async v => {
+      const qui = client ? pid : v.prestataireId; if (!qui) throw new Error('Choisissez le prestataire.');
+      const a = enMinutes(v.debut), b = enMinutes(v.fin), pause = Math.max(0, Math.round(+v.pause || 0)); let duree;
+      if (v.debut || v.fin) {
+        if (a == null || b == null) throw new Error("Indiquez l'heure de début et l'heure de fin, ou seulement la durée.");
+        if (b <= a) throw new Error("L'heure de fin doit être après l'heure de début.");
+        if (pause >= b - a) throw new Error('La pause est plus longue que la durée de présence.');
+        duree = Math.round((b - a - pause) / 60 * 100) / 100;
+      } else duree = Math.round((+v.duree || 0) * 100) / 100;
+      if (!(duree > 0)) throw new Error("Indiquez les heures de début et de fin, ou la durée.");
+      if (duree > 24) throw new Error('Une saisie ne peut pas dépasser 24 heures.');
+      if (v.date > plusJours(auj(), 1)) throw new Error('La date est dans le futur.');
+      if ((v.tache || '').length > 800) throw new Error('La description est trop longue (800 caractères au plus).');
+      const n = Object.assign({}, h || { creeLe: auj(), saisiPar: client ? 'prestataire' : 'ecurie' }, { prestataireId: qui, date: v.date, debut: a != null && b != null ? v.debut : '', fin: a != null && b != null ? v.fin : '', pause: a != null && b != null ? pause : 0, duree, tache: v.tache || '' });
+      n.statut = client ? 'saisi' : h ? h.statut : 'valide';
+      await sauver('heures', n); ui.moisHeures = v.date.slice(0, 7);
+      toast(client ? `${fH(duree)} envoyées à l'écurie.` : `${fH(duree)} enregistrées.`);
+    }
+  });
+};
+A.validerHeure = d => action(async () => { const h = S.heures.find(x => x.id === d.id); if (!h) return; await sauver('heures', Object.assign({}, h, { statut: 'valide', motif: '', valideLe: auj() })); });
+A.validerHeures = d => {
+  const l = heuresAValider().filter(h => !d.presta || h.prestataireId === d.presta); if (!l.length) return;
+  confirmer('Valider ces heures ?', `${l.length} saisie${l.length > 1 ? 's' : ''}, soit ${fH(totalH(l))}${d.presta ? ' pour ' + presta(d.presta).nom : ''}. Le prestataire ne pourra plus les modifier.`, 'Valider', async () => { for (const h of l) await sauver('heures', Object.assign({}, h, { statut: 'valide', motif: '', valideLe: auj() })); toast('Heures validées.'); });
+};
+A.refuserHeure = d => {
+  const h = S.heures.find(x => x.id === d.id); if (!h) return;
+  ouvrirForm({
+    titre: 'Refuser ces heures', ok: 'Refuser', intro: `${(presta(h.prestataireId) || {}).nom || ''}, ${fDate(h.date)}, ${fH(h.duree)}. Le prestataire verra le motif dans son espace et pourra noter de nouvelles heures.`,
+    champs: [{ n: 'motif', label: 'Motif', type: 'textarea', plein: true, req: true, val: h.motif || '' }],
+    onOk: async v => { await sauver('heures', Object.assign({}, h, { statut: 'refuse', motif: v.motif, valideLe: auj() })); }
+  });
+};
+
+// ---- Côté prestataire : l'onglet « Mes heures » et l'espace d'un prestataire qui n'est pas client
+function heuresPresta(pid) {
+  const m = moisHeures(), l = heuresDe(pid, m), dp = `data-presta="${esc(pid)}"`, peut = CLIENT() || !NUAGE || !ui.modeClient;
+  return `<section class="carte"><header><h2>Mes heures</h2>${btn('Noter des heures', 'formHeures', dp, 'primaire')}</header>
+      <p>Notez vos heures après chaque intervention : la date, vos horaires ou la durée, et ce que vous avez fait. Tant que l'écurie ne les a pas validées, vous pouvez les corriger.</p></section>
+    <section class="carte"><header><h2>Heures du mois</h2><span class="actions">${navMoisH()}</span></header>
+      <p><b class="num">${fH(totalH(l))}</b> ce mois-ci, dont <b class="num">${fH(totalH(l, 'valide'))}</b> validées et <b class="num">${fH(totalH(l, 'saisi'))}</b> à valider.</p>
+      ${l.length ? `<ul class="liste">${l.map(h => `<li class="tache"><div><b style="text-transform:capitalize">${JOURS[dt(h.date).getDay()]} ${fDate(h.date)}</b> · ${horaires(h)} · <b class="num">${fH(h.duree)}</b> ${pillHeure(h)}${h.tache ? `<div class="petit description">${esc(h.tache)}</div>` : ''}${h.statut === 'refuse' && h.motif ? `<div class="petit"><b>Motif du refus :</b> ${esc(h.motif)}</div>` : ''}</div>${h.statut === 'saisi' && peut ? btn('Modifier', 'formHeures', `data-id="${esc(h.id)}"`, 'mini') : ''}</li>`).join('')}</ul>` : '<p class="vide">Aucune heure notée ce mois-ci.</p>'}</section>`;
+}
+function espacePresta(pid) {
+  const p = presta(pid) || { nom: '' }, o = ui.ongletClient === 'appli' ? 'appli' : 'heures';
+  const ong = (k, t) => `<button type="button" role="tab" aria-selected="${o === k}" data-a="onglet" data-k="ongletClient" data-v="${k}">${t}</button>`;
+  return (ui.modeClient && logoURL() ? `<img class="logo-f" src="${logoURL()}" alt="${esc(C().ecurie.nom)}">` : '') +
+    entete('Espace de ' + (p.nom || 'prestataire'), `Prestataire de ${esc(C().ecurie.nom)}${p.activite ? ' · ' + esc(p.activite) : ''}`, CLIENT() ? btnInstall() + btn('Se déconnecter', 'deconnexionClient') : btn('Changer de personne', 'choisirClient', 'data-id=""')) +
+    (CLIENT() ? '' : `<div class="bandeau info"><span><b>Aperçu.</b> C'est ce que voit ce prestataire quand il ouvre l'application avec son compte.</span></div>`) +
+    (CLIENT() ? `<div class="onglets" role="tablist">${ong('heures', 'Mes heures')}${ong('appli', 'Application')}</div>` : '') + (o === 'appli' && CLIENT() ? appliClient({}) : heuresPresta(pid));
+}
+A.choisirPrestaVu = d => { ui.prestaVu = d.id || null; ui.client = null; planRender(); };
+
+// ---- Relier un compte à une fiche de prestataire (Réglages, Synchronisation et accès)
+A.autoriserPresta = d => {
+  const q = (S.inscriptions || []).find(x => x.id === d.id); if (!q) return;
+  const tous = tri(S.prestataires.filter(p => p.actif !== false), p => min(p.nom)), parMail = tous.find(p => p.email && min(p.email).trim() === min(q.email).trim());
+  if (!tous.length) { toast("Créez d'abord la fiche du prestataire dans Gestion, Prestataires.", 'crit'); return; }
+  ouvrirForm({
+    titre: 'Ouvrir un espace prestataire', ok: 'Relier et autoriser', intro: `Compte ${q.email}${q.nom ? ' (' + q.nom + ')' : ''}. Il pourra noter ses heures et ne verra que les siennes. Si sa fiche est reliée à une fiche client, il aura aussi son espace client.`,
+    champs: [{ n: 'prestataireId', label: 'Fiche du prestataire', type: 'select', req: true, plein: true, val: parMail ? parMail.id : '', options: [['', '— choisir —']].concat(tous.map(p => [p.id, `${p.nom}${p.activite ? ' · ' + p.activite : ''}${p.clientId && proprio(p.clientId) ? ' · aussi client' : ''}${accesDuPresta(p.id) ? ' · a déjà un compte' : ''}`])) }],
+    onOk: async v => {
+      const p = presta(v.prestataireId); if (!p) throw new Error('Choisissez la fiche du prestataire.');
+      await db.doc('acces/' + q.id).set({ email: q.email || '', nom: q.nom || p.nom, role: 'client', origine: 'prestataire', clientId: p.clientId && proprio(p.clientId) ? p.clientId : '', prestataireId: p.id, depuis: auj(), par: etatNuage().email });
+      await db.doc('inscriptions/' + q.id).delete(); await synchroClients();
+      toast(`${p.nom} peut maintenant noter ses heures.`);
+    }
+  });
+};
 
 // ================= Soins et santé =================
 VUES.soins = ['Soins et santé', function () {
