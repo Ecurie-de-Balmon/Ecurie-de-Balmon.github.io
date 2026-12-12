@@ -338,7 +338,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 </div>
 <div id="modale" hidden></div>
 <div id="toasts" aria-live="polite"></div>
-<script>window.BALMON_VERSION = "2026-12-12T12:39";</script>
+<script>window.BALMON_VERSION = "2026-12-12T13:43";</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
@@ -1183,7 +1183,7 @@ function projetFactures(periode) {
   const lot = id => lots[id] || (lots[id] = { lignes: [], consoIds: [] });
   // Pension et forfaits de chaque cheval : au propriétaire (un éventuel partage des frais avec un pensionnaire se règle entre eux)
   S.chevaux.forEach(c => {
-    const p = proprio(c.proprietaireId); if (!p || estPens(p)) return;
+    const p = proprio(c.proprietaireId); if (!p || estPens(p) || proprioEcurie(p)) return;
     const pe = pension(c.pensionId); if (!pe) return;
     if ((c.dateEntree || '0') > fin) return;
     if (c.statut === 'parti' && (c.dateSortie || '') < debut) return;
@@ -1196,7 +1196,7 @@ function projetFactures(periode) {
   });
   // Prestations en attente : au cavalier qui les a prises (cours d'un pensionnaire), sinon au propriétaire du cheval
   S.consos.filter(k => !k.factureId && k.date <= fin).forEach(k => {
-    const qui = k.clientId && proprio(k.clientId) ? k.clientId : (cheval(k.chevalId) || {}).proprietaireId; if (!proprio(qui)) return;
+    const qui = k.clientId && proprio(k.clientId) ? k.clientId : (cheval(k.chevalId) || {}).proprietaireId; if (!proprio(qui) || proprioEcurie(proprio(qui))) return;
     const l = lot(qui); l.lignes.push({ libelle: `${k.libelle}${k.chevalId ? ' – ' + nomCheval(k.chevalId) : ''} (${fDate(k.date)})`, qte: +k.qte || 1, pu: +k.prix || 0, tva: +k.tva || 0, chevalId: k.chevalId || '' }); l.consoIds.push(k.id);
   });
   const projets = Object.keys(lots).filter(id => lots[id].lignes.length).map(id => ({ p: proprio(id), lignes: lots[id].lignes, consoIds: lots[id].consoIds, avecPension: !fait(id), total: arr2(somme(lots[id].lignes, l => l.qte * l.pu)) }));
@@ -1376,7 +1376,7 @@ VUES.chevaux = ['Chevaux', function () {
       <select id="f_statut" data-f="fStatut" aria-label="Présence">${[['presents', 'Présents'], ['partis', 'Partis'], ['tous', 'Tous']].map(o => `<option value="${o[0]}"${ui.fStatut === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>
       <span class="doux petit">${l.length} affichés</span></div>
     <div class="defile"><table><thead><tr><th>Cheval</th><th>Propriétaire</th><th>Pension</th><th>Logement</th><th>Prochain soin</th><th>Fiche</th></tr></thead><tbody>
-    ${l.map(c => { const e = proch[c.id], pe = pension(c.pensionId), lg = logement(c.logementId); return `<tr data-a="ouvrirCheval" data-id="${esc(c.id)}" tabindex="0"><td><b>${esc(c.nom)}</b>${c.race || c.sexe ? `<div class="doux petit">${esc([c.sexe, c.race].filter(Boolean).join(', '))}</div>` : ''}</td><td>${proprio(c.proprietaireId) ? esc(nomProprio(c.proprietaireId)) : '<span class="doux">À renseigner</span>'}</td><td>${pe ? esc(pe.nom) : '<span class="doux">—</span>'}</td><td>${esc(texteHebergement(c)) || '<span class="doux">—</span>'}</td><td>${e ? `${TYPES_SOIN[e.type]} ${pillEch(e.jours)}` : '<span class="doux">—</span>'}</td><td>${c.statut === 'parti' ? pill('Parti le ' + fDate(c.dateSortie)) : c.aCompleter ? pill('À compléter', 'or') : pill('Complète', 'ok')}</td></tr>`; }).join('') || '<tr><td colspan="6" class="vide">Aucun cheval ne correspond.</td></tr>'}
+    ${l.map(c => { const e = proch[c.id], pe = pension(c.pensionId), lg = logement(c.logementId); return `<tr data-a="ouvrirCheval" data-id="${esc(c.id)}" tabindex="0"><td><b>${esc(c.nom)}</b>${c.race || c.sexe ? `<div class="doux petit">${esc([c.sexe, c.race].filter(Boolean).join(', '))}</div>` : ''}</td><td>${proprio(c.proprietaireId) ? esc(nomProprio(c.proprietaireId)) + (chevalEcurie(c) ? ' ' + pillEcurie() : '') : '<span class="doux">À renseigner</span>'}</td><td>${pe ? esc(pe.nom) : '<span class="doux">—</span>'}</td><td>${esc(texteHebergement(c)) || '<span class="doux">—</span>'}</td><td>${e ? `${TYPES_SOIN[e.type]} ${pillEch(e.jours)}` : '<span class="doux">—</span>'}</td><td>${c.statut === 'parti' ? pill('Parti le ' + fDate(c.dateSortie)) : c.aCompleter ? pill('À compléter', 'or') : pill('Complète', 'ok')}</td></tr>`; }).join('') || '<tr><td colspan="6" class="vide">Aucun cheval ne correspond.</td></tr>'}
     </tbody></table></div></section>`;
 }];
 function ficheCheval(c) {
@@ -1487,14 +1487,14 @@ VUES.proprietaires = ['Propriétaires', function () {
   return entete('Propriétaires', `${proprietairesSeuls().length} propriétaires. Chaque propriétaire reçoit une facture par mois pour l'ensemble de ses chevaux.`, btn('Nouveau propriétaire', 'formProprio', '', 'primaire')) +
     `<section class="carte"><div class="filtres"><input type="search" id="q_proprios" data-f="qProprios" placeholder="Nom, ville, e-mail" value="${esc(ui.qProprios)}" aria-label="Rechercher un propriétaire"></div>
     <div class="defile"><table><thead><tr><th>Nom</th><th>Téléphone</th><th>E-mail</th><th>Chevaux</th><th>Sellerie</th><th class="d">Reste dû</th></tr></thead><tbody>
-    ${l.map(p => { const ch = S.chevaux.filter(c => c.proprietaireId === p.id && c.statut !== 'parti'), s = soldeProprio(p.id); return `<tr data-a="ouvrirProprio" data-id="${esc(p.id)}" tabindex="0"><td><b>${esc(p.nom)}</b>${p.exemple ? ' ' + pill('Exemple', 'or') : ''}</td><td class="num">${esc(p.tel) || '<span class="doux">—</span>'}</td><td>${esc(p.email) || '<span class="doux">—</span>'}</td><td>${ch.map(c => esc(c.nom)).join(', ') || '<span class="doux">Aucun</span>'}</td><td>${celluleSellerie(p)}</td><td class="d num">${s > 0 ? `<b>${eur(s)}</b>` : '<span class="doux">0 €</span>'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="vide">Aucun propriétaire. Ajoutez le premier avec le bouton ci-dessus.</td></tr>'}
+    ${l.map(p => { const ch = S.chevaux.filter(c => c.proprietaireId === p.id && c.statut !== 'parti'), s = soldeProprio(p.id); return `<tr data-a="ouvrirProprio" data-id="${esc(p.id)}" tabindex="0"><td><b>${esc(p.nom)}</b>${p.exemple ? ' ' + pill('Exemple', 'or') : ''}${proprioEcurie(p) ? ' ' + pillEcurie() : ''}</td><td class="num">${esc(p.tel) || '<span class="doux">—</span>'}</td><td>${esc(p.email) || '<span class="doux">—</span>'}</td><td>${ch.map(c => esc(c.nom)).join(', ') || '<span class="doux">Aucun</span>'}</td><td>${celluleSellerie(p)}</td><td class="d num">${s > 0 ? `<b>${eur(s)}</b>` : '<span class="doux">0 €</span>'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="vide">Aucun propriétaire. Ajoutez le premier avec le bouton ci-dessus.</td></tr>'}
     </tbody></table></div></section>`;
 }];
 function ficheProprio(p) {
   const ch = S.chevaux.filter(c => c.proprietaireId === p.id), fa = tri(S.factures.filter(f => f.proprietaireId === p.id), f => f.date + f.numero).reverse(), s = soldeProprio(p.id);
   const dd = (t, v) => `<dt>${t}</dt><dd>${v ? esc(v) : '<span class="doux">—</span>'}</dd>`;
   return `<div><button type="button" class="lien" data-a="fermerFiche">← Tous les propriétaires</button></div>` +
-    entete(p.nom, (p.exemple ? pill('Exemple', 'or') + ' ' : '') + (s > 0 ? pill('Reste dû ' + eur(s), 'warn') : pill('À jour de ses règlements', 'ok')), btn("Lien de l'application", 'lienAppli', `data-id="${esc(p.id)}"`) + btn('Modifier', 'formProprio', `data-id="${esc(p.id)}"`)) +
+    entete(p.nom, (p.exemple ? pill('Exemple', 'or') + ' ' : '') + (proprioEcurie(p) ? pillEcurie() + ' <span class="doux">Chevaux de l\'écurie : jamais facturés</span>' : s > 0 ? pill('Reste dû ' + eur(s), 'warn') : pill('À jour de ses règlements', 'ok')), btn("Lien de l'application", 'lienAppli', `data-id="${esc(p.id)}"`) + btn('Modifier', 'formProprio', `data-id="${esc(p.id)}"`)) +
     `<div class="deux"><section class="carte"><h2>Coordonnées</h2><dl class="fiche">${dd('Adresse', [p.adresse, [p.cp, p.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${dd('Téléphone', p.tel)}${dd('E-mail', p.email)}${dd("Contact d'urgence", p.urgence)}${dd('Règlement habituel', p.reglement)}<dt>Code sellerie</dt><dd>${p.codeSellerie ? `<b class="num code">${esc(p.codeSellerie)}</b>${p.sellerie ? ' · ' + esc(p.sellerie) : ''}${memeCode(p).length ? ' ' + pill('Même code que ' + memeCode(p).map(q => q.nom).join(', '), 'or') : ''}` : `<button type="button" class="lien" data-a="formProprio" data-id="${esc(p.id)}">À attribuer</button>`}</dd>${ddCompte(p)}${dd('Application mobile', urlAppli() ? etatLienAppli(p) : 'Adresse de l\'application pas encore renseignée')}${dd('Notes', p.notes)}</dl></section>
     <section class="carte"><h2>Chevaux</h2>${ch.length ? `<ul class="liste">${ch.map(c => `<li><div><button type="button" class="lien" data-a="ouvrirCheval" data-id="${esc(c.id)}">${esc(c.nom)}</button> · ${esc((pension(c.pensionId) || { nom: 'pension à choisir' }).nom)}</div>${c.statut === 'parti' ? pill('Parti') : `<span class="num">${eur0((pension(c.pensionId) || {}).tarif)}</span>`}${pensHTML(c) ? `<div class="petit" style="flex-basis:100%">Pensionnaire : ${pensHTML(c)}</div>` : ''}</li>`).join('')}</ul>` : '<p class="vide">Aucun cheval rattaché. Choisissez ce propriétaire dans la fiche du cheval.</p>'}</section></div>
     ${sectionCartesClient(p)}<section class="carte"><h2>Factures</h2>${fa.length ? tableFactures(fa.map(f => ({ f, t: totaux(f) })), true) : '<p class="vide">Aucune facture pour ce propriétaire.</p>'}</section>`;
@@ -1507,7 +1507,8 @@ A.formProprio = d => {
       { n: 'nom', label: 'Nom et prénom', req: true, val: p.nom }, { n: 'tel', label: 'Téléphone', type: 'tel', val: p.tel },
       { n: 'email', label: 'E-mail', type: 'email', val: p.email }, { n: 'reglement', label: 'Règlement habituel', type: 'select', val: p.reglement || 'Virement', options: MODES.map(m => [m, m]) },
       { n: 'adresse', label: 'Adresse', val: p.adresse, plein: true }, { n: 'cp', label: 'Code postal', val: p.cp }, { n: 'ville', label: 'Ville', val: p.ville },
-      { n: 'urgence', label: "Contact d'urgence (nom et téléphone)", val: p.urgence, plein: true }].concat(champsSellerie(p), [{ n: 'notes', label: 'Notes', type: 'textarea', val: p.notes, plein: true }]),
+      { n: 'urgence', label: "Contact d'urgence (nom et téléphone)", val: p.urgence, plein: true },
+      { n: 'ecurie', label: "Chevaux de l'écurie : ne pas facturer", type: 'checkbox', val: p.ecurie === true, plein: true, aide: "Pour les chevaux qui appartiennent à l'écurie ou à la gérante : aucune facture n'est préparée, ils ne comptent pas comme recette dans la rentabilité, leurs frais restent une charge." }].concat(champsSellerie(p), [{ n: 'notes', label: 'Notes', type: 'textarea', val: p.notes, plein: true }]),
     onOk: async v => { const o = Object.assign({}, p, v); delete o.exemple; const id = await sauver('proprietaires', o); const dbl = memeCode(Object.assign({ id }, o)); if (dbl.length) toast(`Ce code de sellerie est aussi celui de ${dbl.map(q => q.nom).join(', ')}.`); if (!ex) { ui.vue = 'proprietaires'; ui.proprio = id; planRender(); if (urlAppli()) setTimeout(() => A.lienAppli({ id, nouveau: 1 }), 150); } }, // compte créé : on propose d'envoyer le lien de l'application
     supprimer: ex ? async () => { if (S.factures.some(f => f.proprietaireId === p.id)) throw new Error('Ce propriétaire a des factures : il ne peut pas être supprimé.'); await effacer('proprietaires', p.id); ui.proprio = null; } : null
   });
@@ -2976,6 +2977,10 @@ function carteSauvegarde() {
 // categorie « pensionnaire ») : il a donc ses coordonnées, son code de sellerie, son espace client, ses factures et le lien de l'application.
 // Pour chaque cheval monté : jours, dates et contrepartie (réglée au propriétaire, pour information). Un partage des frais se règle entre eux : l'écurie ne facture que les cours au pensionnaire.
 const estPens = p => !!p && p.categorie === 'pensionnaire';
+// Propriétaire « chevaux de l'écurie » (ex. les chevaux de Sara) : géré par la gestion, jamais facturé, sans recette dans la rentabilité
+const proprioEcurie = p => !!p && p.ecurie === true;
+const chevalEcurie = c => !!c && proprioEcurie(proprio(c.proprietaireId));
+const pillEcurie = () => pill('Écurie', 'info');
 const proprietairesSeuls = () => S.proprietaires.filter(p => !estPens(p));
 const pensionnaires = () => S.proprietaires.filter(estPens);
 const monteActif = (m, d1, d2) => (!m.depuis || m.depuis <= (d2 || auj())) && (!m.jusquA || m.jusquA >= (d1 || auj()));
@@ -3230,7 +3235,8 @@ function calculRenta(sim) {
     const ext = !!r.exterieur[p.id], poids = r.poids[p.id] != null ? +r.poids[p.id] : 1, cles = Object.keys(p.rations || {}), kgJour = k => (+p.rations[k] || 0) * (k === 'foin' && ext ? r.joursFoin / 365 : 1);
     const alim = somme(cles, k => kgJour(k) * prixKg(k)) * 365 / 12;
     if (tv) tvaDed += nb * somme(cles, k => kgJour(k) * ((r.aliments[k] || {}).prix || 0) / 1000 * (+(r.aliments[k] || {}).tva || 0)) * 365 / 12;
-    return { p, nb, tarif, actuel: +p.tarif || 0, tva: tv ? +p.tva || 0 : 0, ext, poids, alim };
+    const nbE = sim.nb && sim.nb[p.id] != null ? 0 : pres.filter(ch => ch.pensionId === p.id && chevalEcurie(ch)).length; // chevaux de l'écurie : des frais, pas de recette
+    return { p, nb, nbE, payants: Math.max(0, nb - nbE), tarif, actuel: +p.tarif || 0, tva: tv ? +p.tva || 0 : 0, ext, poids, alim };
   });
   const nb = somme(L, l => l.nb), nbExt = somme(L.filter(l => l.ext), l => l.nb), poidsTot = somme(L, l => l.nb * l.poids);
   L.forEach(l => {
@@ -3244,15 +3250,15 @@ function calculRenta(sim) {
     l.statut = !l.nb ? 'vide' : l.marge < 0 ? 'perte' : l.tarif < l.conseille ? 'revoir' : 'ok';
   });
   const X = (c.prestations || []).map(p => { const q = +r.extras[p.id] || 0, ttc = (+p.prix || 0) * q; return { p, q, ttc, ht: ht(ttc, p.tva) }; });
-  const caPens = somme(L, l => l.ht * l.nb), caExtras = somme(X, x => x.ht), alim = somme(L, l => l.alim * l.nb), ca = caPens + caExtras, total = alim + sols + fixes, resultat = ca - total;
+  const caPens = somme(L, l => l.ht * l.payants), nbEcurie = somme(L, l => l.nbE), caExtras = somme(X, x => x.ht), alim = somme(L, l => l.alim * l.nb), ca = caPens + caExtras, total = alim + sols + fixes, resultat = ca - total;
   const margeVar = nb ? (caPens - alim) / nb : 0, libres = Math.max(0, r.capacite - nb);
   const objectif = r.remuneration + r.marge * (alim + sols + fixes + r.remuneration);
-  const tvaCol = tv ? somme(L, l => (l.tarif - l.ht) * l.nb) + somme(X, x => x.ttc - x.ht) : 0;
+  const tvaCol = tv ? somme(L, l => (l.tarif - l.ht) * l.payants) + somme(X, x => x.ttc - x.ht) : 0;
   return {
-    L, X, tv, r, nb, nbExt, sols, fixes, alim, caPens, caExtras, ca, total, resultat, margeVar, libres, objectif, ecart: resultat - objectif,
+    L, X, tv, r, nb, nbExt, nbEcurie, sols, fixes, alim, caPens, caExtras, ca, total, resultat, margeVar, libres, objectif, ecart: resultat - objectif,
     pointMort: margeVar > 0 ? Math.max(0, Math.ceil((sols + fixes - caExtras) / margeVar - 1e-9)) : null, gainPlein: libres * margeVar,
     coutMoyen: nb ? total / nb : 0, revenuMoyen: nb ? caPens / nb : 0, fixesParCheval: nb ? (sols + fixes) / nb : 0,
-    perte: L.filter(l => l.statut === 'perte'), revoir: L.filter(l => l.statut === 'revoir'), gainConseille: somme(L, l => Math.max(0, l.conseille - l.tarif) * l.nb),
+    perte: L.filter(l => l.statut === 'perte'), revoir: L.filter(l => l.statut === 'revoir'), gainConseille: somme(L, l => Math.max(0, l.conseille - l.tarif) * l.payants),
     tvaNette: tvaCol - tvaDed, tvaCol, tvaDed
   };
 }
@@ -3266,6 +3272,7 @@ VUES.rentabilite = ['Rentabilité', function () {
   const cible = calculRenta({ tarifs: Object.fromEntries(R.L.map(l => [l.p.id, l.cible])) });
   const msg = [];
   msg.push(R.resultat >= 0 ? `L'écurie dégage <b>${eurR(R.resultat)} par mois</b>, soit environ ${eurR(R.resultat * 12)} par an${r.remuneration ? ', avant votre rémunération' : ''}.` : `L'écurie perd <b>${eurR(-R.resultat)} par mois</b>, soit environ ${eurR(-R.resultat * 12)} par an.`);
+  if (R.nbEcurie) msg.push(`${R.nbEcurie > 1 ? R.nbEcurie + " chevaux de l'écurie sont comptés" : "Un cheval de l'écurie est compté"} dans les frais, sans recette de pension.`);
   if (R.perte.length) msg.push(`${R.perte.length > 1 ? R.perte.length + ' pensions sont vendues' : 'Une pension est vendue'} sous ${R.perte.length > 1 ? 'leur' : 'son'} coût de revient : ${R.perte.map(l => `<b>${esc(l.p.nom)}</b> (${eurR(-l.marge)} de perte par cheval)`).join(', ')}.`);
   else msg.push('Aucune pension n\'est vendue sous son coût de revient.');
   msg.push(R.pointMort == null ? 'Les pensions ne couvrent pas leur alimentation : le point mort ne peut pas être atteint avec les tarifs actuels.' : `Il faut <b>${R.pointMort} chevaux</b> pour couvrir les charges ; vous en avez ${R.nb}${R.pointMort > r.capacite ? `, et la capacité est de ${r.capacite} : les tarifs ou les charges doivent bouger` : ''}.`);
