@@ -223,7 +223,7 @@ ul.liste li>div{min-width:0;flex:1 1 220px}
 .jour>b{font-size:13px;color:var(--encre2);text-transform:capitalize}
 .evt{background:var(--creux);border-left:3px solid var(--bouton);border-radius:5px;padding:4px 6px;font-size:13px;overflow-wrap:anywhere;cursor:pointer;border-top:0;border-right:0;border-bottom:0;text-align:left;width:100%}
 .evt.soin{border-left-color:var(--or)} .evt.fait{opacity:.55;text-decoration:line-through}
-.evt.demande{border-left-color:var(--warn);border-left-style:dashed;background:var(--warn-fond)}.evt.demande.acceptee{border-left-color:var(--info)}.evt.seance{border-left-color:var(--ok)}.evt.seance.cours{border-left-color:var(--info)}
+.evt.demande{border-left-color:var(--warn);border-left-style:dashed;background:var(--warn-fond)}.evt.demande.acceptee{border-left-color:var(--info)}.evt.soin.realise{border-left-color:var(--ok);opacity:.85}.evt.seance{border-left-color:var(--ok)}.evt.seance.cours{border-left-color:var(--info)}
 .compteur-carte{display:flex;flex-direction:column;gap:4px;margin:8px 0}.compteur-carte .piste{background:var(--creux);border-radius:5px;height:12px;overflow:hidden;border:1px solid var(--trait)}.compteur-carte .piste i{display:block;height:100%;background:var(--bouton)}.compteur-carte .piste i.fini{background:var(--texte);opacity:.35}.compteur-carte span{font-size:13px}
 .logements{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .logt{border:1px solid var(--trait);border-radius:8px;padding:9px 11px;background:var(--creux);display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -338,7 +338,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 </div>
 <div id="modale" hidden></div>
 <div id="toasts" aria-live="polite"></div>
-<script>window.BALMON_VERSION = "2026-12-12T10:58";</script>
+<script>window.BALMON_VERSION = "2026-12-12T12:39";</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
@@ -3949,7 +3949,7 @@ VUES.planning = ['Planning', function () {
   const a = auj(), ech = echeances(), jours = [0, 1, 2, 3, 4, 5, 6].map(i => plusJours(ui.semaine, i));
   const oublis = tri(S.agenda.filter(e => !e.fait && e.date < a), e => e.date);
   const seances = S.cartes.reduce((o, k) => o.concat(seancesDe(k).filter(s => !s.coursId).map(s => ({ k, s }))), []), dems = S.demandes.filter(x => x.statut === 'nouvelle' || x.statut === 'acceptee');
-  return entete('Planning', `Semaine du ${fDate(jours[0])} au ${fDate(jours[6])}. Les soins à refaire, les soins demandés par les clients et les séances des cartes s'ajoutent tout seuls.`,
+  return entete('Planning', `Semaine du ${fDate(jours[0])} au ${fDate(jours[6])}. Les soins faits et à refaire, les soins demandés par les clients et les séances des cartes s'ajoutent tout seuls.`,
     btn('‹', 'semaine', 'data-n="-7" aria-label="Semaine précédente"') + btn("Aujourd'hui", 'semaine', 'data-n="0"') + btn('›', 'semaine', 'data-n="7" aria-label="Semaine suivante"') + btn('Ajouter au planning', 'formEvt', '', 'primaire')) +
     `<div class="semaine">${jours.map(j => {
       const ev = tri(S.agenda.filter(e => e.date === j), e => e.heure || '99'), so = ech.filter(e => e.date === j);
@@ -3957,6 +3957,7 @@ VUES.planning = ['Planning', function () {
         ${ev.map(e => `<button type="button" class="evt ${e.fait ? 'fait' : ''}" data-a="formEvt" data-id="${esc(e.id)}">${e.heure ? `<b>${esc(e.heure)}</b> ` : ''}${esc(e.titre)}${e.chevalId ? ` · ${esc(nomCheval(e.chevalId))}` : ''}</button>`).join('')}
         ${tri(S.cours.filter(k => k.date === j), k => k.debut).map(k => `<button type="button" class="evt" data-a="voirCours" data-id="${esc(k.id)}"><b>${esc(k.debut)}</b> ${esc(k.titre)} · ${(k.inscrits || []).length}/${k.places}</button>`).join('')}
         ${so.map(e => `<button type="button" class="evt soin" data-a="formSoin" data-cheval="${esc(e.cheval.id)}" data-type="${e.type}">${TYPES_SOIN[e.type]} · ${esc(e.cheval.nom)}</button>`).join('')}
+        ${tri(S.soins.filter(x => x.date === j && !x.exemple), x => min(nomCheval(x.chevalId))).map(x => `<button type="button" class="evt soin realise" data-a="formSoin" data-id="${esc(x.id)}">✓ ${TYPES_SOIN[x.type] || 'Soin'} · ${esc(nomCheval(x.chevalId))}${x.produit ? ` <span class="doux">(${esc(x.produit)})</span>` : ''}</button>`).join('')}
         ${tri(dems.filter(x => (x.dateSouhaitee || x.creeLe) === j), x => x.creeLe || '').map(x => `<button type="button" class="evt demande ${x.statut}" data-a="voirDemande" data-id="${esc(x.id)}">${x.statut === 'nouvelle' ? 'Demande' : 'Accepté'} : ${TYPES_SOIN[x.type] || 'Soin'} · ${esc(nomCheval(x.chevalId))}${x.dateSouhaitee ? '' : ' <span class="doux">(sans date)</span>'}</button>`).join('')}
         ${tri(seances.filter(x => x.s.date === j), x => x.s.heure || '99').map(x => `<button type="button" class="evt seance ${x.k.genre}" data-a="voirCarte" data-id="${esc(x.k.id)}">${x.s.heure ? `<b>${esc(x.s.heure)}</b> ` : ''}${genreCarte(x.k).seance} · ${esc(nomCheval(x.s.chevalId))}</button>`).join('')}
         <button type="button" class="lien petit" data-a="formEvt" data-date="${j}">+ Ajouter</button></div>`;
