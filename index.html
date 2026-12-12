@@ -223,6 +223,8 @@ ul.liste li>div{min-width:0;flex:1 1 220px}
 .jour>b{font-size:13px;color:var(--encre2);text-transform:capitalize}
 .evt{background:var(--creux);border-left:3px solid var(--bouton);border-radius:5px;padding:4px 6px;font-size:13px;overflow-wrap:anywhere;cursor:pointer;border-top:0;border-right:0;border-bottom:0;text-align:left;width:100%}
 .evt.soin{border-left-color:var(--or)} .evt.fait{opacity:.55;text-decoration:line-through}
+.evt.demande{border-left-color:var(--warn);border-left-style:dashed;background:var(--warn-fond)}.evt.demande.acceptee{border-left-color:var(--info)}.evt.seance{border-left-color:var(--ok)}.evt.seance.cours{border-left-color:var(--info)}
+.compteur-carte{display:flex;flex-direction:column;gap:4px;margin:8px 0}.compteur-carte .piste{background:var(--creux);border-radius:5px;height:12px;overflow:hidden;border:1px solid var(--trait)}.compteur-carte .piste i{display:block;height:100%;background:var(--bouton)}.compteur-carte .piste i.fini{background:var(--texte);opacity:.35}.compteur-carte span{font-size:13px}
 .logements{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .logt{border:1px solid var(--trait);border-radius:8px;padding:9px 11px;background:var(--creux);display:flex;flex-direction:column;gap:4px;min-width:0}
 .logt.libre{border-style:dashed;background:transparent}
@@ -336,7 +338,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 </div>
 <div id="modale" hidden></div>
 <div id="toasts" aria-live="polite"></div>
-<script>window.BALMON_VERSION = "2026-12-03T15:08";</script>
+<script>window.BALMON_VERSION = "2026-12-12T10:58";</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
@@ -974,7 +976,7 @@ const pill = (t, c) => `<span class="pill ${c || ''}">${esc(t)}</span>`;
 const propre = o => JSON.parse(JSON.stringify(o));
 
 // ================= État =================
-const COLS = ['chevaux', 'proprietaires', 'factures', 'soins', 'agenda', 'consos', 'mouvements', 'stocks', 'reservations', 'cours', 'demandes', 'cameras', 'compteurs', 'taches', 'signalements', 'photos', 'prestataires', 'heures'];
+const COLS = ['chevaux', 'proprietaires', 'factures', 'soins', 'agenda', 'consos', 'mouvements', 'stocks', 'reservations', 'cours', 'demandes', 'cameras', 'compteurs', 'taches', 'signalements', 'photos', 'prestataires', 'heures', 'cartes'];
 const S = { pret: false, lent: false, config: null, plan: null, corbeille: [], recu: {}, lecture: false };
 COLS.forEach(c => { S[c] = []; });
 const ui = {
@@ -1009,7 +1011,7 @@ function C() {
   if (_C) return _C;
   const c = S.config || {};
   _C = Object.assign({}, DEF, c, { ecurie: Object.assign({}, DEF.ecurie, c.ecurie), periodicites: Object.assign({}, DEF.periodicites, c.periodicites) });
-  ['pensions', 'prestations', 'charges', 'logements', 'installations'].forEach(k => { if (!Array.isArray(_C[k])) _C[k] = []; });
+  ['pensions', 'prestations', 'charges', 'logements', 'installations', 'modelesCartes'].forEach(k => { if (!Array.isArray(_C[k])) _C[k] = []; });
   return _C;
 }
 const parId = (col, id) => S[col].find(x => x.id === id);
@@ -1195,7 +1197,7 @@ function projetFactures(periode) {
   // Prestations en attente : au cavalier qui les a prises (cours d'un pensionnaire), sinon au propriétaire du cheval
   S.consos.filter(k => !k.factureId && k.date <= fin).forEach(k => {
     const qui = k.clientId && proprio(k.clientId) ? k.clientId : (cheval(k.chevalId) || {}).proprietaireId; if (!proprio(qui)) return;
-    const l = lot(qui); l.lignes.push({ libelle: `${k.libelle} – ${nomCheval(k.chevalId)} (${fDate(k.date)})`, qte: +k.qte || 1, pu: +k.prix || 0, tva: +k.tva || 0, chevalId: k.chevalId }); l.consoIds.push(k.id);
+    const l = lot(qui); l.lignes.push({ libelle: `${k.libelle}${k.chevalId ? ' – ' + nomCheval(k.chevalId) : ''} (${fDate(k.date)})`, qte: +k.qte || 1, pu: +k.prix || 0, tva: +k.tva || 0, chevalId: k.chevalId || '' }); l.consoIds.push(k.id);
   });
   const projets = Object.keys(lots).filter(id => lots[id].lignes.length).map(id => ({ p: proprio(id), lignes: lots[id].lignes, consoIds: lots[id].consoIds, avecPension: !fait(id), total: arr2(somme(lots[id].lignes, l => l.qte * l.pu)) }));
   const sansProprio = presents().filter(c => !proprio(c.proprietaireId)), deja = S.proprietaires.filter(p => fait(p.id)).length;
@@ -1226,7 +1228,7 @@ const VUES = {};
 const MENUS = [
   { id: 'accueil', nom: 'Accueil', ic: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', vues: ['tableau-de-bord', 'planning'] },
   { id: 'chevaux', nom: 'Chevaux', ic: '<path d="M8 3H5.5v9.5a6.5 6.5 0 0 0 13 0V3H16v9.5a4 4 0 0 1-8 0z"/>', vues: ['chevaux', 'soins', 'demandes', 'hebergement', 'registre'] },
-  { id: 'clients', nom: 'Clients', ic: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.3c2.1.8 3.5 2.9 3.5 5.7"/>', vues: ['proprietaires', 'pensionnaires', 'selleries', 'reservations', 'cours', 'espace-client'] },
+  { id: 'clients', nom: 'Clients', ic: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.3c2.1.8 3.5 2.9 3.5 5.7"/>', vues: ['proprietaires', 'pensionnaires', 'selleries', 'reservations', 'cours', 'cartes', 'espace-client'] },
   { id: 'site', nom: 'Le site', ic: '<path d="M12 21s7-6.1 7-11.5a7 7 0 0 0-14 0C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', vues: ['plan', 'cameras', 'energie', 'taches'] },
   { id: 'stocks', nom: 'Stocks', ic: '<path d="M4 9l8-5 8 5v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M8 20v-6h8v6M8 14l8 6M16 14l-8 6"/>', vues: ['stocks'] },
   { id: 'gestion', nom: 'Gestion', ic: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>', vues: ['facturation', 'tarifs', 'prestataires'] },
@@ -1495,7 +1497,7 @@ function ficheProprio(p) {
     entete(p.nom, (p.exemple ? pill('Exemple', 'or') + ' ' : '') + (s > 0 ? pill('Reste dû ' + eur(s), 'warn') : pill('À jour de ses règlements', 'ok')), btn("Lien de l'application", 'lienAppli', `data-id="${esc(p.id)}"`) + btn('Modifier', 'formProprio', `data-id="${esc(p.id)}"`)) +
     `<div class="deux"><section class="carte"><h2>Coordonnées</h2><dl class="fiche">${dd('Adresse', [p.adresse, [p.cp, p.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${dd('Téléphone', p.tel)}${dd('E-mail', p.email)}${dd("Contact d'urgence", p.urgence)}${dd('Règlement habituel', p.reglement)}<dt>Code sellerie</dt><dd>${p.codeSellerie ? `<b class="num code">${esc(p.codeSellerie)}</b>${p.sellerie ? ' · ' + esc(p.sellerie) : ''}${memeCode(p).length ? ' ' + pill('Même code que ' + memeCode(p).map(q => q.nom).join(', '), 'or') : ''}` : `<button type="button" class="lien" data-a="formProprio" data-id="${esc(p.id)}">À attribuer</button>`}</dd>${ddCompte(p)}${dd('Application mobile', urlAppli() ? etatLienAppli(p) : 'Adresse de l\'application pas encore renseignée')}${dd('Notes', p.notes)}</dl></section>
     <section class="carte"><h2>Chevaux</h2>${ch.length ? `<ul class="liste">${ch.map(c => `<li><div><button type="button" class="lien" data-a="ouvrirCheval" data-id="${esc(c.id)}">${esc(c.nom)}</button> · ${esc((pension(c.pensionId) || { nom: 'pension à choisir' }).nom)}</div>${c.statut === 'parti' ? pill('Parti') : `<span class="num">${eur0((pension(c.pensionId) || {}).tarif)}</span>`}${pensHTML(c) ? `<div class="petit" style="flex-basis:100%">Pensionnaire : ${pensHTML(c)}</div>` : ''}</li>`).join('')}</ul>` : '<p class="vide">Aucun cheval rattaché. Choisissez ce propriétaire dans la fiche du cheval.</p>'}</section></div>
-    <section class="carte"><h2>Factures</h2>${fa.length ? tableFactures(fa.map(f => ({ f, t: totaux(f) })), true) : '<p class="vide">Aucune facture pour ce propriétaire.</p>'}</section>`;
+    ${sectionCartesClient(p)}<section class="carte"><h2>Factures</h2>${fa.length ? tableFactures(fa.map(f => ({ f, t: totaux(f) })), true) : '<p class="vide">Aucune facture pour ce propriétaire.</p>'}</section>`;
 }
 A.ouvrirProprio = d => { const v = estPens(proprio(d.id)) ? 'pensionnaires' : 'proprietaires'; ui.vue = v; ui.proprio = d.id; if (location.hash !== '#' + v) location.hash = v; planRender(); };
 A.formProprio = d => {
@@ -1713,18 +1715,33 @@ A.formInstallation = d => {
 // ================= Cours collectifs =================
 const placesCours = k => (+k.places || 0) - (k.inscrits || []).length;
 const prixCours = k => prestation(k.prestationId) || { nom: 'Cours collectif', prix: 0, tva: 0.055 };
-async function inscrire(coursId, chevalId, clientId) {
+// Avec une carte de cours : la séance est d'abord déduite de la carte, puis l'inscription est enregistrée (la séance est rendue si l'inscription échoue).
+async function inscrire(coursId, chevalId, clientId, carteId) {
   const k = parId('cours', coursId); if (!k) throw new Error('Ce cours n\'existe plus.');
   if ((k.inscrits || []).some(i => i.chevalId === chevalId)) throw new Error('Ce cheval est déjà inscrit.');
   if (placesCours(k) <= 0) throw new Error('Ce cours est complet.');
-  await sauver('cours', Object.assign({}, k, { inscrits: (k.inscrits || []).concat([Object.assign({ chevalId, le: auj() }, clientId && clientId !== (cheval(chevalId) || {}).proprietaireId ? { clientId } : {})]) }));
+  let seance = '';
+  if (carteId) {
+    const c = carte(carteId), qui = cavalierDe(chevalId, clientId);
+    if (!c || c.genre !== 'cours') throw new Error('Choisissez une carte de cours.');
+    if (c.clientId !== qui) throw new Error(`Cette carte appartient à ${nomProprio(c.clientId)}, pas au cavalier inscrit (${nomProprio(qui)}).`);
+    seance = await ajouterSeance(carteId, { date: k.date, chevalId, coursId: k.id });
+  }
+  const ins = Object.assign({ chevalId, le: auj() }, clientId && clientId !== (cheval(chevalId) || {}).proprietaireId ? { clientId } : {}, carteId ? { carteId } : {});
+  try { await sauver('cours', Object.assign({}, parId('cours', coursId) || k, { inscrits: (k.inscrits || []).concat([ins]) })); }
+  catch (e) { if (seance) await retirerSeance(carteId, x => x.id === seance).catch(() => {}); throw e; }
 }
-async function desinscrire(coursId, chevalId) { const k = parId('cours', coursId); if (k) await sauver('cours', Object.assign({}, k, { inscrits: (k.inscrits || []).filter(i => i.chevalId !== chevalId) })); }
+async function desinscrire(coursId, chevalId) {
+  const k = parId('cours', coursId); if (!k) return;
+  const i = (k.inscrits || []).find(x => x.chevalId === chevalId); if (!i) return;
+  if (i.carteId && carte(i.carteId)) await retirerSeance(i.carteId, s => s.coursId === coursId && s.chevalId === chevalId); // la séance revient sur la carte
+  await sauver('cours', Object.assign({}, parId('cours', coursId) || k, { inscrits: (k.inscrits || []).filter(x => x.chevalId !== chevalId) }));
+}
 const ligneCours = k => `${JOURS[dt(k.date).getDay()]} ${fDate(k.date)} · ${esc(k.debut)} à ${esc(k.fin)}`;
 VUES.cours = ['Cours collectifs', function () {
-  const a = auj(), av = tri(S.cours.filter(x => x.date >= a), x => x.date + x.debut), fa = tri(S.cours.filter(x => x.date < a && !x.facture && (x.inscrits || []).length), x => x.date);
+  const a = auj(), av = tri(S.cours.filter(x => x.date >= a), x => x.date + x.debut), fa = tri(S.cours.filter(x => x.date < a && !x.facture && payantsCours(x).length), x => x.date);
   return entete('Cours collectifs', "L'enseignant crée les séances ici. Les propriétaires s'y inscrivent depuis l'Espace client, dans la limite des places, et chaque participant est facturé une fois le cours passé.", btn('Créer un cours', 'formCours', '', 'primaire')) +
-    (fa.length ? `<section class="carte"><h2>Cours passés à facturer</h2><ul class="liste">${fa.map(k => `<li><div><b>${esc(k.titre)}</b> · ${ligneCours(k)} · ${k.inscrits.length} participant${k.inscrits.length > 1 ? 's' : ''}</div><span class="actions">${btn(`Facturer ${eur0(prixCours(k).prix)} par participant`, 'facturerCours', `data-id="${esc(k.id)}"`, 'mini')}${btn('Voir', 'voirCours', `data-id="${esc(k.id)}"`, 'mini')}</span></li>`).join('')}</ul></section>` : '') +
+    (fa.length ? `<section class="carte"><h2>Cours passés à facturer</h2><ul class="liste">${fa.map(k => `<li><div><b>${esc(k.titre)}</b> · ${ligneCours(k)} · ${payantsCours(k).length} participant${payantsCours(k).length > 1 ? 's' : ''} à facturer${payantsCours(k).length < k.inscrits.length ? ` (${k.inscrits.length - payantsCours(k).length} avec une carte)` : ''}</div><span class="actions">${btn(`Facturer ${eur0(prixCours(k).prix)} par participant`, 'facturerCours', `data-id="${esc(k.id)}"`, 'mini')}${btn('Voir', 'voirCours', `data-id="${esc(k.id)}"`, 'mini')}</span></li>`).join('')}</ul></section>` : '') +
     `<section class="carte"><h2>Cours à venir</h2>${av.length ? `<div class="defile"><table><thead><tr><th>Date et horaire</th><th>Cours</th><th>Enseignant</th><th>Lieu</th><th>Inscrits</th></tr></thead><tbody>${av.map(k => { const p = placesCours(k); return `<tr data-a="voirCours" data-id="${esc(k.id)}" tabindex="0"><td class="num" style="text-transform:capitalize">${ligneCours(k)}</td><td><b>${esc(k.titre)}</b>${k.exemple ? ' ' + pill('Exemple', 'or') : ''}${k.niveau ? `<div class="doux petit">${esc(k.niveau)}</div>` : ''}</td><td>${esc(k.enseignant) || '<span class="doux">—</span>'}</td><td>${esc((installation(k.installationId) || { nom: '—' }).nom)}</td><td>${pill(`${(k.inscrits || []).length} / ${k.places}`, p <= 0 ? 'warn' : 'ok')} ${p <= 0 ? '<span class="petit doux">complet</span>' : `<span class="petit doux">${p} libre${p > 1 ? 's' : ''}</span>`}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="vide">Aucun cours programmé.</p>'}</section>`;
 }];
 A.voirCours = d => {
@@ -1733,19 +1750,18 @@ A.voirCours = d => {
   ouvrirForm({
     titre: k.titre, sansOk: placesCours(k) <= 0 || !libres.length, ok: 'Inscrire',
     html: `<p style="text-transform:capitalize">${ligneCours(k)}</p><dl class="fiche"><dt>Lieu</dt><dd>${esc((installation(k.installationId) || { nom: '—' }).nom)}</dd><dt>Enseignant</dt><dd>${esc(k.enseignant) || '—'}</dd><dt>Niveau</dt><dd>${esc(k.niveau) || '—'}</dd><dt>Tarif</dt><dd>${eur0(prixCours(k).prix)} par participant${k.facture ? ' · ' + pill('Facturé', 'ok') : ''}</dd><dt>Places</dt><dd>${ins.length} inscrits sur ${k.places}</dd></dl>
-      ${ins.length ? `<ul class="liste">${ins.map(i => `<li><div><b>${esc(nomCheval(i.chevalId))}</b> · ${esc(cavalierInscrit(i))}${i.clientId ? ' ' + pill('Pensionnaire', 'info') : ''}</div>${k.facture ? '' : `<button type="button" class="lien" data-a="desinscrire" ${at} data-cheval="${esc(i.chevalId)}">Retirer</button>`}</li>`).join('')}</ul>` : '<p class="vide">Aucun inscrit pour le moment.</p>'}`,
-    champs: placesCours(k) > 0 && libres.length ? [{ n: 'chevalId', label: 'Inscrire un cheval et son cavalier', type: 'select', req: true, val: '', plein: true, options: [['', '— choisir —']].concat(libres.reduce((o, c) => o.concat(cavaliersDu(c).map(x => [c.id + '|' + x.id, `${c.nom} · ${x.nom}${x.pens ? ' (pensionnaire)' : ''}`])), [])), aide: 'Le cours est facturé au cavalier : au pensionnaire s\'il monte, sinon au propriétaire.' }] : [],
-    piedHTML: btn('Modifier le cours', 'formCours', at) + (k.date < auj() && !k.facture && ins.length ? btn('Facturer les participants', 'facturerCours', at) : ''),
-    onOk: async v => { const x = String(v.chevalId).split('|'); await inscrire(k.id, x[0], x[1] || ''); toast('Inscription enregistrée.'); },
-    supprimer: () => effacer('cours', k.id), texteSuppr: ins.length ? `${ins.length} inscrits seront désinscrits. Pensez à les prévenir.` : 'Le cours sera supprimé.'
+      ${ins.length ? `<ul class="liste">${ins.map(i => `<li><div><b>${esc(nomCheval(i.chevalId))}</b> · ${esc(cavalierInscrit(i))}${i.clientId ? ' ' + pill('Pensionnaire', 'info') : ''}${regleParCarte(k, i) ? ' ' + pill('Carte', 'ok') : ''}</div>${k.facture ? '' : `<button type="button" class="lien" data-a="desinscrire" ${at} data-cheval="${esc(i.chevalId)}">Retirer</button>`}</li>`).join('')}</ul>` : '<p class="vide">Aucun inscrit pour le moment.</p>'}`,
+    champs: placesCours(k) > 0 && libres.length ? [{ n: 'chevalId', label: 'Inscrire un cheval et son cavalier', type: 'select', req: true, val: '', plein: true, options: [['', '— choisir —']].concat(libres.reduce((o, c) => o.concat(cavaliersDu(c).map(x => [c.id + '|' + x.id, `${c.nom} · ${x.nom}${x.pens ? ' (pensionnaire)' : ''}`])), [])), aide: 'Le cours est facturé au cavalier : au pensionnaire s\'il monte, sinon au propriétaire.' }].concat(S.cartes.some(c => c.genre === 'cours' && carteActive(c)) ? [{ n: 'carteId', label: 'Régler avec', type: 'select', val: '', plein: true, options: [['', `À l'unité : ${eur0(prixCours(k).prix)} sur la prochaine facture`]].concat(tri(S.cartes.filter(c => c.genre === 'cours' && carteActive(c)), c => min(nomProprio(c.clientId))).map(c => [c.id, `Carte de ${nomProprio(c.clientId)} : ${c.nom}, ${resteCarte(c)} restante${resteCarte(c) > 1 ? 's' : ''}`])) }] : []) : [],
+    piedHTML: btn('Modifier le cours', 'formCours', at) + (k.date < auj() && !k.facture && payantsCours(k).length ? btn('Facturer les participants', 'facturerCours', at) : ''),
+    onOk: async v => { const x = String(v.chevalId).split('|'); await inscrire(k.id, x[0], x[1] || '', v.carteId || ''); toast(v.carteId ? 'Inscription enregistrée : une séance est déduite de la carte.' : 'Inscription enregistrée.'); },
+    supprimer: async () => { for (const i of ins.filter(x => x.carteId)) await retirerSeance(i.carteId, s => s.coursId === k.id && s.chevalId === i.chevalId); await effacer('cours', k.id); }, texteSuppr: ins.length ? `${ins.length} inscrits seront désinscrits${ins.some(x => x.carteId) ? ' et les séances rendues aux cartes' : ''}. Pensez à les prévenir.` : 'Le cours sera supprimé.'
   });
 };
 A.desinscrire = d => action(async () => { await desinscrire(d.id, d.cheval); if (formCourant) fermerForm(); toast('Inscription retirée.'); });
-A.inscrire = d => action(async () => { await inscrire(d.id, d.cheval, d.client || ''); toast('Inscription enregistrée.'); });
 A.facturerCours = d => {
-  const k = parId('cours', d.id), p = prixCours(k), n = (k.inscrits || []).length;
-  confirmer('Facturer le cours', `${n} participant${n > 1 ? 's' : ''} à ${eur0(p.prix)} : la ligne « ${p.nom} – ${k.titre} » sera ajoutée à la prochaine facture de chaque cavalier (pensionnaire ou propriétaire).`, 'Facturer', async () => {
-    for (const i of k.inscrits) await sauver('consos', Object.assign({ chevalId: i.chevalId, date: k.date, libelle: `${p.nom} – ${k.titre}`, qte: 1, prix: +p.prix || 0, tva: +p.tva || 0 }, i.clientId ? { clientId: i.clientId } : {}));
+  const k = parId('cours', d.id), p = prixCours(k), l = payantsCours(k), n = l.length, nc = (k.inscrits || []).length - n;
+  confirmer('Facturer le cours', `${n} participant${n > 1 ? 's' : ''} à ${eur0(p.prix)} : la ligne « ${p.nom} – ${k.titre} » sera ajoutée à la prochaine facture de chaque cavalier (pensionnaire ou propriétaire).${nc ? ` ${nc} participant${nc > 1 ? 's ont' : ' a'} réglé avec une carte : rien à facturer pour ${nc > 1 ? 'eux' : 'lui'}.` : ''}`, 'Facturer', async () => {
+    for (const i of l) await sauver('consos', Object.assign({ chevalId: i.chevalId, date: k.date, libelle: `${p.nom} – ${k.titre}`, qte: 1, prix: +p.prix || 0, tva: +p.tva || 0 }, i.clientId ? { clientId: i.clientId } : {}));
     await sauver('cours', Object.assign({}, k, { facture: true })); toast('Participants facturés.');
   });
 };
@@ -1784,7 +1800,7 @@ VUES.demandes = ['Demandes de soins', function () {
     (clos.length ? `<section class="carte"><h2>Traitées</h2><ul class="liste">${clos.map(x => ligneDemande(x, true)).join('')}</ul></section>` : '');
 }];
 A.demandeStatut = d => action(async () => {
-  const x = parId('demandes', d.id); await sauver('demandes', Object.assign({}, x, { statut: d.s }));
+  const x = parId('demandes', d.id); await sauver('demandes', Object.assign({}, x, { statut: d.s })); if (formCourant && formCourant.demande) fermerForm();
   if (d.s === 'faite') A.formSoin({ cheval: x.chevalId, type: x.type });
 });
 A.supprDemande = d => action(() => effacer('demandes', d.id));
@@ -1829,6 +1845,8 @@ VUES['espace-client'] = ['Espace client', function () {
   } else if (o === 'factures') {
     const fa = tri(S.factures.filter(f => f.proprietaireId === p.id), f => f.numero).reverse().map(f => ({ f, t: totaux(f) })), du = somme(fa, x => x.t.reste);
     corps = `<section class="carte"><header><h2>Mes factures</h2>${du > 0.005 ? pill('Reste dû ' + eur(du), 'warn') : pill('Tout est réglé', 'ok')}</header>${fa.length ? tableFactures(fa, true, true) : '<p class="vide">Aucune facture.</p>'}</section>`;
+  } else if (o === 'cartes') {
+    corps = cartesClient(p);
   } else if (o === 'heures') {
     corps = heuresPresta(pidH);
   } else if (o === 'signaler') {
@@ -1840,7 +1858,7 @@ VUES['espace-client'] = ['Espace client', function () {
     corps = `<section class="carte"><h2>Caméras</h2>${cams.length ? `<ul class="liste">${cams.map(k => `<li><div><b>${esc(k.nom)}</b> · ${esc(k.zone)}</div>${lienSur(k.lien) ? `<a class="btn mini" href="${esc(k.lien)}" target="_blank" rel="noopener">Voir le direct</a>` : pill('Lien à venir')}</li>`).join('')}</ul>` : "<p class=\"vide\">Aucune caméra n'est ouverte aux propriétaires pour le moment.</p>"}</section>`;
   }
   return (ui.modeClient && logoURL() ? `<img class="logo-f" src="${logoURL()}" alt="${esc(C().ecurie.nom)}">` : '') + entete('Espace de ' + p.nom, `${estPens(p) ? (chx.length ? 'Monte ' + chx.map(c => esc(c.nom) + (proprio(c.proprietaireId) ? ` (${esc(nomProprio(c.proprietaireId))})` : '')).join(', ') : 'Aucun cheval monté en ce moment') : chx.length ? chx.map(c => esc(c.nom)).join(', ') : 'Aucun cheval en pension'}${p.codeSellerie ? ` · <span class="sellerie-code">${esc(p.sellerie || 'Sellerie')}, code <b class="num">${esc(p.codeSellerie)}</b></span>` : ''}`, (CLIENT() ? btnInstall() + btn('Se déconnecter', 'deconnexionClient') : btn('Changer de client', 'choisirClient', 'data-id=""') + btn(ui.modeClient ? 'Revenir à la gestion' : 'Affichage client seul', 'modeClient'))) + (ui.modeClient ? '' : limite) +
-    `<div class="onglets" role="tablist">${ong('reserver', 'Réserver')}${ong('cours', 'Cours collectifs')}${ong('soins', 'Soins')}${ong('factures', 'Factures')}${pidH ? ong('heures', 'Mes heures') : ''}${ong('signaler', 'Signaler un problème')}${ong('cameras', 'Caméras')}${ong('appli', 'Application')}</div>${corps}`;
+    `<div class="onglets" role="tablist">${ong('reserver', 'Réserver')}${ong('cours', 'Cours collectifs')}${ong('soins', 'Soins')}${ong('factures', 'Factures')}${ong('cartes', 'Cartes')}${pidH ? ong('heures', 'Mes heures') : ''}${ong('signaler', 'Signaler un problème')}${ong('cameras', 'Caméras')}${ong('appli', 'Application')}</div>${corps}`;
 }];
 A.choisirClient = d => { ui.client = d.id || null; ui.prestaVu = null; if (!d.id) ui.modeClient = false; planRender(); };
 A.modeClient = () => { ui.modeClient = !ui.modeClient; planRender(); };
@@ -3002,7 +3020,7 @@ function fichePens(p) {
     <section class="carte"><header><h2>Chevaux montés</h2>${btn('Ajouter un cheval', 'formMonte', `data-id="${id}"`, 'mini')}</header>${(p.montes || []).length ? `<ul class="liste">${(p.montes || []).map(ligneMonte).join('')}</ul>` : '<p class="vide">Aucun cheval. Ajoutez celui qu\'il monte.</p>'}
     <p class="petit doux">La contrepartie, et un éventuel partage des frais, se règlent directement entre le propriétaire et le pensionnaire : l'écurie ne les facture pas. Seuls les cours du pensionnaire lui sont facturés.</p></section></div>
     <section class="carte"><h2>Cours à venir</h2>${cours.length ? `<ul class="liste">${cours.map(k => `<li><div><b>${esc(k.titre)}</b> · <span style="text-transform:capitalize">${ligneCours(k)}</span> · ${esc(nomCheval(k.inscrits.find(i => i.clientId === p.id).chevalId))}</div>${btn('Voir', 'voirCours', `data-id="${esc(k.id)}"`, 'mini')}</li>`).join('')}</ul>` : '<p class="vide">Aucun cours à venir. On l\'inscrit depuis la page Cours collectifs ou depuis son espace client.</p>'}</section>
-    <section class="carte"><h2>Factures</h2>${fa.length ? tableFactures(fa.map(f => ({ f, t: totaux(f) })), true) : '<p class="vide">Aucune facture pour ce pensionnaire.</p>'}</section>`;
+    ${sectionCartesClient(p)}<section class="carte"><h2>Factures</h2>${fa.length ? tableFactures(fa.map(f => ({ f, t: totaux(f) })), true) : '<p class="vide">Aucune facture pour ce pensionnaire.</p>'}</section>`;
 }
 const champsMonte = (m, sauf) => {
   const chx = tri(presents().filter(c => c.id === m.chevalId || !sauf.has(c.id)), c => min(c.nom));
@@ -3100,10 +3118,10 @@ A.voirSellerie = d => { if (formCourant) fermerForm(); ui.sellerie = d.v; locati
 // et recopie dans config/public la partie des réglages utile aux clients (sans les charges ni les prix du marché).
 const CLIENT = () => NUAGE && window.claude.etat().role === 'client';
 const monClient = () => NUAGE ? window.claude.etat().clientId || '' : '';
-const ONGLETS_CLIENT = ['reserver', 'cours', 'soins', 'factures', 'heures', 'signaler', 'cameras', 'appli'];
+const ONGLETS_CLIENT = ['reserver', 'cours', 'soins', 'factures', 'cartes', 'heures', 'signaler', 'cameras', 'appli'];
 
 async function demarrerClient(minuterie) {
-  const cid = monClient(), pid = monPresta(), attendus = ['config'].concat(cid ? ['moi', 'chevaux', 'soins', 'demandes', 'factures', 'reservations', 'cours', 'cameras', 'signalements'] : [], pid ? ['heures'] : []);
+  const cid = monClient(), pid = monPresta(), attendus = ['config'].concat(cid ? ['moi', 'chevaux', 'soins', 'demandes', 'factures', 'reservations', 'cours', 'cameras', 'signalements', 'cartes'] : [], pid ? ['heures'] : []);
   ui.vue = 'espace-client'; ui.client = cid; ui.modeClient = true; if (!ONGLETS_CLIENT.includes(ui.ongletClient)) ui.ongletClient = 'reserver';
   if (!cid && ui.ongletClient !== 'appli') ui.ongletClient = 'heures'; // prestataire qui n'est pas client : seulement ses heures
   S.plan = null;
@@ -3123,6 +3141,7 @@ async function demarrerClient(minuterie) {
   liste('cours', db.collection('cours').where('date', '>=', limite));
   liste('cameras', db.collection('cameras').where('visibilite', '==', 'tous'));
   liste('signalements', db.collection('signalements').where('clientId', '==', cid));
+  db.collection('cartes').where('clientId', '==', cid).onSnapshot(s => { S.cartes = s.docs.map(x => Object.assign({ id: x.id }, x.data())); recu('cartes'); }, () => { S.cartes = []; recu('cartes'); }); // sans erreur affichée tant que les règles des cartes ne sont pas publiées
 }
 A.deconnexionClient = () => confirmer('Se déconnecter ?', "Il faudra saisir à nouveau l'adresse et le mot de passe sur cet appareil.", 'Se déconnecter', async () => { await window.claude.deconnecter(); });
 
@@ -3694,6 +3713,189 @@ A.autoriserPresta = d => {
   });
 };
 
+// ================= Cartes de séances de cours et forfaits travail =================
+// Un type de carte (Tarifs) fixe le nombre de séances et le prix. Une carte vendue à un client (collection « cartes »)
+// garde la liste des séances utilisées : le compteur se lit de la même façon côté écurie et côté client.
+// Le client utilise une séance en s'inscrivant à un cours collectif avec sa carte, ou en notant une séance (cours particulier, travail du cheval).
+const GENRES_CARTE = { cours: { nom: 'Carte de cours', seance: 'Séance de cours', court: 'cours' }, travail: { nom: 'Forfait travail', seance: 'Séance de travail', court: 'travail' } };
+const modeleCarte = id => C().modelesCartes.find(m => m.id === id);
+const seancesDe = k => k.utilisees || [];
+const resteCarte = k => Math.max(0, (+k.total || 0) - seancesDe(k).length);
+const carteActive = k => resteCarte(k) > 0;
+const carte = id => parId('cartes', id);
+const cartesDuClient = (cid, genre) => tri(S.cartes.filter(k => k.clientId === cid && (!genre || k.genre === genre)), k => (carteActive(k) ? '1' : '0') + (k.achatLe || '')).reverse();
+const genreCarte = k => GENRES_CARTE[k.genre] || GENRES_CARTE.cours;
+const titulaire = k => nomProprio(k.clientId);
+// Le client ne peut retirer qu'une séance qu'il a notée lui-même et qui n'est pas encore passée (même règle dans firestore.rules).
+const peutAnnulerSeance = s => !CLIENT() || (s.par === 'client' && s.date >= auj());
+function compteurCarte(k) {
+  const u = seancesDe(k).length, t = +k.total || 0, r = resteCarte(k), pc = t ? Math.min(100, u / t * 100) : 0;
+  return `<div class="compteur-carte" role="img" aria-label="${u} séance${u > 1 ? 's' : ''} utilisée${u > 1 ? 's' : ''} sur ${t}, ${r} restante${r > 1 ? 's' : ''}"><div class="piste"><i class="${r ? '' : 'fini'}" style="width:${pc.toFixed(1)}%"></i></div><span class="num"><b>${u}</b> / ${t} utilisée${u > 1 ? 's' : ''} · <b>${r}</b> restante${r > 1 ? 's' : ''}</span></div>`;
+}
+const pillCarte = k => carteActive(k) ? pill(resteCarte(k) <= 2 ? `Plus que ${resteCarte(k)}` : 'En cours', resteCarte(k) <= 2 ? 'warn' : 'ok') : pill('Terminée');
+const quoiSeance = s => s.coursId ? (parId('cours', s.coursId) ? 'Cours collectif : ' + parId('cours', s.coursId).titre : 'Cours collectif') : (s.note || '');
+function ligneSeance(k, s) {
+  return `<li><div><b class="num">${fDate(s.date)}${s.heure ? ' à ' + esc(s.heure) : ''}</b> · ${esc(nomCheval(s.chevalId))}${quoiSeance(s) ? `<div class="doux petit">${esc(quoiSeance(s))}</div>` : ''}<div class="doux petit">${s.par === 'client' ? 'Notée par le client' : "Notée par l'écurie"}${s.le ? ' le ' + fDate(s.le) : ''}</div></div>${peutAnnulerSeance(s) ? `<button type="button" class="lien petit" data-a="annulerSeance" data-id="${esc(k.id)}" data-s="${esc(s.id)}">Annuler la séance</button>` : ''}</li>`;
+}
+
+// ---- Types de cartes (Tarifs)
+function tableModelesCartes() {
+  const l = C().modelesCartes;
+  return `<section class="carte"><header><h2>Cartes de séances et forfaits travail</h2>${btn('Nouveau type de carte', 'formModeleCarte', '', 'mini')}</header><div class="defile"><table><thead><tr><th>Carte</th><th>Nature</th><th class="d">Séances</th><th class="d">Prix TTC</th><th class="d">Prix par séance</th><th class="d">Cartes en cours</th></tr></thead><tbody>
+    ${l.map(m => `<tr data-a="formModeleCarte" data-id="${esc(m.id)}" tabindex="0"><td><b>${esc(m.nom)}</b></td><td>${pill(genreCarte(m).nom, m.genre === 'travail' ? 'or' : 'info')}</td><td class="d num">${m.seances}</td><td class="d num">${eur0(m.prix)}</td><td class="d num">${m.seances ? eur(m.prix / m.seances) : '—'}</td><td class="d num">${S.cartes.filter(k => k.modeleId === m.id && carteActive(k)).length}</td></tr>`).join('') || '<tr><td colspan="6" class="vide">Aucun type de carte. Créez par exemple une carte de 10 cours ou un forfait de 8 séances de travail.</td></tr>'}</tbody></table></div>
+    <p class="petit doux">Une carte se vend à un client depuis la page Cartes et forfaits. Le client voit son compteur dans son espace et y utilise ses séances : inscription à un cours collectif avec sa carte, ou séance de travail à une date choisie, qui s'affiche dans le planning.</p></section>`;
+}
+A.formModeleCarte = d => {
+  const c = C(), ex = d.id ? modeleCarte(d.id) : null, m = ex || { genre: 'cours', seances: 10, tva: 0.055 };
+  ouvrirForm({
+    titre: ex ? 'Modifier ' + m.nom : 'Nouveau type de carte', champs: [
+      { n: 'nom', label: 'Nom', req: true, val: m.nom, plein: true, aide: 'Par exemple « Carte 10 cours » ou « Forfait travail 8 séances ».' },
+      { n: 'genre', label: 'Nature', type: 'select', val: m.genre, options: Object.keys(GENRES_CARTE).map(k => [k, GENRES_CARTE[k].nom]) },
+      { n: 'seances', label: 'Nombre de séances', type: 'number', req: true, val: m.seances },
+      { n: 'prix', label: 'Prix TTC de la carte', type: 'number', req: true, val: m.prix }, { n: 'tva', label: 'Taux de TVA', type: 'select', val: m.tva, options: TAUX }],
+    onOk: async v => {
+      const n = Math.round(v.seances); if (!(n >= 1 && n <= 200)) throw new Error('Le nombre de séances doit être compris entre 1 et 200.');
+      if (v.prix < 0) throw new Error('Le prix ne peut pas être négatif.');
+      const o = { id: m.id || nouvelId(), nom: v.nom, genre: v.genre, seances: n, prix: v.prix, tva: +v.tva };
+      await sauverConfig({ modelesCartes: ex ? c.modelesCartes.map(x => x.id === m.id ? o : x) : c.modelesCartes.concat([o]) });
+    },
+    supprimer: ex ? () => sauverConfig({ modelesCartes: c.modelesCartes.filter(x => x.id !== m.id) }) : null, texteSuppr: 'Les cartes déjà vendues gardent leurs séances.'
+  });
+};
+
+// ---- Page de gestion
+VUES.cartes = ['Cartes et forfaits', function () {
+  const actives = tri(S.cartes.filter(carteActive), k => min(nomProprio(k.clientId)) + (k.achatLe || '')), finies = tri(S.cartes.filter(k => !carteActive(k)), k => k.achatLe || '').reverse().slice(0, 30);
+  const ligne = k => `<tr data-a="voirCarte" data-id="${esc(k.id)}" tabindex="0"><td><b>${esc(nomProprio(k.clientId))}</b>${estPens(proprio(k.clientId)) ? ' ' + pill('Pensionnaire', 'info') : ''}</td><td>${esc(k.nom)}<div class="doux petit">${genreCarte(k).nom}${k.achatLe ? ' · achetée le ' + fDate(k.achatLe) : ''}</div></td><td style="min-width:220px">${compteurCarte(k)}</td><td>${pillCarte(k)}</td></tr>`;
+  const tete = '<thead><tr><th>Client</th><th>Carte</th><th>Compteur</th><th>État</th></tr></thead>';
+  const aVenir = tri(S.cartes.reduce((o, k) => o.concat(seancesDe(k).filter(s => !s.coursId && s.date >= auj()).map(s => ({ k, s }))), []), x => x.s.date + (x.s.heure || ''));
+  return entete('Cartes et forfaits', "Cartes de séances de cours et forfaits travail vendus aux clients. Chaque séance utilisée se déduit de la carte ; le client suit le même compteur dans son espace.", btn('Nouveau type de carte', 'formModeleCarte') + btn('Vendre une carte', 'formCarte', '', 'primaire')) +
+    (C().modelesCartes.length ? '' : `<div class="bandeau info"><span>Commencez par créer un type de carte : nombre de séances et prix.</span>${btn('Créer un type de carte', 'formModeleCarte', '', 'mini')}</div>`) +
+    `<section class="carte"><h2>Cartes en cours</h2>${actives.length ? `<div class="defile"><table>${tete}<tbody>${actives.map(ligne).join('')}</tbody></table></div>` : '<p class="vide">Aucune carte en cours.</p>'}</section>` +
+    (aVenir.length ? `<section class="carte"><h2>Séances à venir</h2><ul class="liste">${aVenir.map(x => `<li><div><b class="num">${JOURS[dt(x.s.date).getDay()]} ${fDate(x.s.date)}${x.s.heure ? ' à ' + esc(x.s.heure) : ''}</b> · ${genreCarte(x.k).seance} · ${esc(nomCheval(x.s.chevalId))} · ${esc(nomProprio(x.k.clientId))}${x.s.note ? `<div class="doux petit">${esc(x.s.note)}</div>` : ''}</div>${btn('Voir la carte', 'voirCarte', `data-id="${esc(x.k.id)}"`, 'mini')}</li>`).join('')}</ul></section>` : '') +
+    tableModelesCartes() +
+    (finies.length ? `<section class="carte"><h2>Cartes terminées</h2><div class="defile"><table>${tete}<tbody>${finies.map(ligne).join('')}</tbody></table></div></section>` : '');
+}];
+// Bloc des fiches propriétaire et pensionnaire
+function sectionCartesClient(p) {
+  const l = cartesDuClient(p.id);
+  return `<section class="carte"><header><h2>Cartes et forfaits</h2>${btn('Vendre une carte', 'formCarte', `data-client="${esc(p.id)}"`, 'mini')}</header>${l.length ? `<ul class="liste">${l.map(k => `<li><div style="flex:1"><b>${esc(k.nom)}</b> · <span class="doux petit">${genreCarte(k).nom}${k.achatLe ? ', achetée le ' + fDate(k.achatLe) : ''}</span>${compteurCarte(k)}</div>${btn('Voir', 'voirCarte', `data-id="${esc(k.id)}"`, 'mini')}</li>`).join('')}</ul>` : '<p class="vide">Aucune carte.</p>'}</section>`;
+}
+A.formCarte = d => {
+  const mods = C().modelesCartes; if (!mods.length) { toast("Créez d'abord un type de carte : nombre de séances et prix.", 'crit'); A.formModeleCarte({}); return; }
+  const clients = tri(S.proprietaires, p => (estPens(p) ? '1' : '0') + min(p.nom)), m0 = mods[0];
+  ouvrirForm({
+    titre: 'Vendre une carte', ok: 'Enregistrer la carte', champs: [
+      { n: 'clientId', label: 'Client', type: 'select', req: true, val: d.client || '', plein: true, options: [['', '— choisir —']].concat(clients.map(p => [p.id, `${p.nom}${estPens(p) ? ' · pensionnaire' : ''}`])) },
+      { n: 'modeleId', label: 'Type de carte', type: 'select', val: m0.id, plein: true, options: mods.map(m => [m.id, `${m.nom} · ${m.seances} séances · ${eur0(m.prix)}`]) },
+      { n: 'total', label: 'Nombre de séances', type: 'number', req: true, val: m0.seances, aide: 'Repris du type de carte ; modifiable pour cette vente.' },
+      { n: 'prix', label: 'Prix TTC', type: 'number', req: true, val: m0.prix },
+      { n: 'achatLe', label: "Date d'achat", type: 'date', req: true, val: auj() },
+      { n: 'facturer', label: 'Ajouter la carte à la prochaine facture du client', type: 'checkbox', val: true, plein: true }],
+    surChange: el => { if (el.id !== 'f_modeleId') return; const m = modeleCarte(el.value); if (!m) return; $('#f_total').value = m.seances; $('#f_prix').value = String(m.prix).replace('.', ','); },
+    onOk: async v => {
+      const m = modeleCarte(v.modeleId), p = proprio(v.clientId); if (!m) throw new Error('Choisissez un type de carte.'); if (!p) throw new Error('Choisissez un client.');
+      const n = Math.round(v.total); if (!(n >= 1 && n <= 200)) throw new Error('Le nombre de séances doit être compris entre 1 et 200.');
+      if (v.prix < 0) throw new Error('Le prix ne peut pas être négatif.');
+      const id = await sauver('cartes', { genre: m.genre, modeleId: m.id, nom: m.nom, clientId: p.id, total: n, prix: v.prix, tva: +m.tva || 0, achatLe: v.achatLe, utilisees: [], facturee: !!(v.facturer && v.prix > 0) });
+      if (v.facturer && v.prix > 0) await sauver('consos', { date: v.achatLe, libelle: `${m.nom} (${n} séances)`, qte: 1, prix: v.prix, tva: +m.tva || 0, clientId: p.id, chevalId: '', carteId: id });
+      toast(`${m.nom} enregistrée pour ${p.nom}.`);
+    }
+  });
+};
+A.voirCarte = d => {
+  const k = carte(d.id); if (!k) return;
+  const l = tri(seancesDe(k), s => s.date + (s.heure || '')).reverse(), at = `data-id="${esc(k.id)}"`;
+  ouvrirForm({
+    titre: k.nom, sansOk: true,
+    html: `<dl class="fiche"><dt>Client</dt><dd>${esc(titulaire(k))}</dd><dt>Nature</dt><dd>${genreCarte(k).nom}</dd>${k.achatLe ? `<dt>Achetée le</dt><dd>${fDate(k.achatLe)}${!CLIENT() && k.prix ? ' · ' + eur0(k.prix) + (k.facturee ? ' · ajoutée à la facture' : '') : ''}</dd>` : ''}</dl>${compteurCarte(k)}
+      <h3>Séances utilisées</h3>${l.length ? `<ul class="liste">${l.map(s => ligneSeance(k, s)).join('')}</ul>` : '<p class="vide">Aucune séance utilisée.</p>'}`,
+    piedHTML: (carteActive(k) ? btn('Utiliser une séance', 'formSeance', at, 'primaire') : '') + (CLIENT() ? '' : btn('Modifier la carte', 'formModifCarte', at)),
+    supprimer: CLIENT() ? null : async () => { if (seancesDe(k).some(s => s.coursId)) throw new Error('Des inscriptions à des cours utilisent cette carte : désinscrivez-les d\'abord.'); await effacer('cartes', k.id); },
+    texteSuppr: 'La carte et son historique seront supprimés. Une ligne déjà ajoutée à une facture reste à retirer à la main si besoin.'
+  });
+};
+A.formModifCarte = d => {
+  const k = carte(d.id); if (!k) return;
+  ouvrirForm({
+    titre: 'Modifier ' + k.nom, champs: [{ n: 'nom', label: 'Nom', req: true, val: k.nom, plein: true }, { n: 'total', label: 'Nombre de séances de la carte', type: 'number', req: true, val: k.total, aide: `${seancesDe(k).length} déjà utilisée${seancesDe(k).length > 1 ? 's' : ''}.` }],
+    onOk: async v => { const n = Math.round(v.total); if (n < seancesDe(k).length) throw new Error(`${seancesDe(k).length} séances sont déjà utilisées.`); if (n > 200) throw new Error('200 séances au plus.'); await sauver('cartes', Object.assign({}, k, { nom: v.nom, total: n })); }
+  });
+};
+// Déduire une séance : la liste ne fait que s'allonger d'une séance, que les règles vérifient côté serveur.
+async function ajouterSeance(carteId, s) {
+  const k = carte(carteId); if (!k) throw new Error("Cette carte n'existe plus.");
+  if (!carteActive(k)) throw new Error('Cette carte est entièrement utilisée.');
+  const n = Object.assign({ id: nouvelId(), le: auj(), par: CLIENT() ? 'client' : 'ecurie' }, s);
+  Object.keys(n).forEach(c => { if (n[c] === '' || n[c] == null) delete n[c]; });
+  await sauver('cartes', Object.assign({}, k, { utilisees: seancesDe(k).concat([n]) }));
+  return n.id;
+}
+async function retirerSeance(carteId, f) {
+  const k = carte(carteId); if (!k) return;
+  const s = seancesDe(k).find(f); if (!s) return;
+  if (!peutAnnulerSeance(s)) throw new Error(s.par === 'client' ? 'Cette séance est passée : elle ne peut plus être annulée.' : "Cette séance a été notée par l'écurie : demandez-lui de l'annuler.");
+  await sauver('cartes', Object.assign({}, k, { utilisees: seancesDe(k).filter(x => x !== s) }));
+}
+A.formSeance = d => {
+  const k = carte(d.id); if (!k) return;
+  const chx = tri(chevauxDe(k.clientId), c => min(c.nom)), g = genreCarte(k);
+  if (!chx.length) { toast('Aucun cheval en pension pour ce client.', 'crit'); return; }
+  ouvrirForm({
+    titre: g.seance, ok: 'Utiliser la séance', intro: `${k.nom} : ${resteCarte(k)} séance${resteCarte(k) > 1 ? 's' : ''} restante${resteCarte(k) > 1 ? 's' : ''}. La séance se déduit de la carte${k.genre === 'travail' ? " et s'affiche dans le planning de l'écurie" : ''}.${k.genre === 'cours' ? ' Pour un cours collectif, inscrivez-vous plutôt depuis l\'onglet Cours collectifs en choisissant la carte.' : ''}`,
+    champs: [
+      { n: 'chevalId', label: 'Cheval', type: 'select', req: true, val: chx.length === 1 ? chx[0].id : '', options: [['', '— choisir —']].concat(chx.map(c => [c.id, c.nom])) },
+      { n: 'date', label: 'Date', type: 'date', req: true, val: auj() }, { n: 'heure', label: 'Heure', type: 'time', val: '' },
+      { n: 'note', label: k.genre === 'travail' ? 'Travail souhaité' : 'Précisions', val: '', plein: true, aide: k.genre === 'travail' ? 'Longe, monte, travail à pied…' : 'Cours particulier, enseignant…' }],
+    onOk: async v => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) throw new Error('Choisissez une date.');
+      if (v.note.length > 400) throw new Error('400 caractères au plus.');
+      await ajouterSeance(k.id, { date: v.date, heure: v.heure, chevalId: v.chevalId, note: v.note });
+      toast(`Séance notée : ${Math.max(0, resteCarte(k) - 1)} restante${resteCarte(k) - 1 > 1 ? 's' : ''}.`);
+    }
+  });
+};
+A.annulerSeance = d => {
+  const k = carte(d.id), s = k && seancesDe(k).find(x => x.id === d.s); if (!s) return;
+  if (s.coursId) { const c = parId('cours', s.coursId); confirmer('Annuler la séance ?', `Elle correspond à une inscription au cours collectif${c ? ' « ' + c.titre + ' »' : ''} : la désinscription rend la séance à la carte.`, 'Désinscrire', async () => { await desinscrire(s.coursId, s.chevalId); }); return; }
+  confirmer('Annuler la séance ?', `La séance du ${fDate(s.date)} (${nomCheval(s.chevalId)}) sera rendue à la carte.`, 'Annuler la séance', async () => { await retirerSeance(k.id, x => x.id === s.id); });
+};
+
+// ---- Espace client : onglet Cartes
+function cartesClient(p) {
+  const l = cartesDuClient(p.id);
+  if (!l.length) return '<section class="carte"><p class="vide">Aucune carte pour le moment. L\'écurie vous en ouvre une quand vous l\'achetez : carte de cours ou forfait travail.</p></section>';
+  return `<div class="deux">${l.map(k => { const a = tri(seancesDe(k), s => s.date + (s.heure || '')).reverse().slice(0, 8); return `<section class="carte"><header><h2>${esc(k.nom)}</h2>${pillCarte(k)}</header><p class="doux petit">${genreCarte(k).nom}${k.achatLe ? ', achetée le ' + fDate(k.achatLe) : ''}</p>${compteurCarte(k)}
+    <div class="actions">${carteActive(k) ? btn('Utiliser une séance', 'formSeance', `data-id="${esc(k.id)}"`, 'primaire mini') : ''}${btn('Historique', 'voirCarte', `data-id="${esc(k.id)}"`, 'mini')}</div>
+    ${a.length ? `<ul class="liste">${a.map(s => ligneSeance(k, s)).join('')}</ul>` : '<p class="doux petit">Aucune séance utilisée.</p>'}</section>`; }).join('')}</div>`;
+}
+
+// ---- Cours collectifs : inscription avec une carte
+// Un inscrit n'est pas facturé que si sa carte porte bien la séance de ce cours (sinon il est facturé à l'unité).
+const regleParCarte = (k, i) => { const c = i.carteId && carte(i.carteId); return !!c && seancesDe(c).some(s => s.coursId === k.id && s.chevalId === i.chevalId); };
+const payantsCours = k => (k.inscrits || []).filter(i => !regleParCarte(k, i));
+const cavalierDe = (chevalId, clientId) => clientId && proprio(clientId) ? clientId : (cheval(chevalId) || {}).proprietaireId || '';
+A.inscrire = d => {
+  const k = parId('cours', d.id), qui = cavalierDe(d.cheval, d.client), l = cartesDuClient(qui, 'cours').filter(carteActive);
+  if (!k || !l.length) { action(async () => { await inscrire(d.id, d.cheval, d.client || ''); toast('Inscription enregistrée.'); }); return; }
+  ouvrirForm({
+    titre: `Inscrire ${nomCheval(d.cheval)}`, ok: "S'inscrire", intro: `${k.titre} · ${JOURS[dt(k.date).getDay()]} ${fDate(k.date)} à ${k.debut}.`,
+    champs: [{ n: 'carteId', label: 'Régler avec', type: 'select', val: l[0].id, plein: true, options: l.map(c => [c.id, `${c.nom} : ${resteCarte(c)} séance${resteCarte(c) > 1 ? 's' : ''} restante${resteCarte(c) > 1 ? 's' : ''}`]).concat([['', `À l'unité : ${eur0(prixCours(k).prix)} sur la prochaine facture`]]) }],
+    onOk: async v => { await inscrire(d.id, d.cheval, d.client || '', v.carteId); toast(v.carteId ? 'Inscription enregistrée : une séance est déduite de la carte.' : 'Inscription enregistrée.'); }
+  });
+};
+
+// ---- Demande de soin ouverte depuis le planning
+A.voirDemande = d => {
+  const x = parId('demandes', d.id); if (!x) return;
+  const at = `data-id="${esc(x.id)}"`, st = STATUTS_DEM[x.statut] || STATUTS_DEM.nouvelle;
+  ouvrirForm({
+    titre: `${TYPES_SOIN[x.type] || 'Soin'} · ${nomCheval(x.chevalId)}`, sansOk: true, demande: true,
+    html: `<dl class="fiche"><dt>État</dt><dd>${pill(st[0], st[1])}</dd><dt>Cheval</dt><dd>${esc(nomCheval(x.chevalId))}</dd><dt>Propriétaire</dt><dd>${esc(nomProprio(x.proprietaireId))}</dd><dt>Date souhaitée</dt><dd>${x.dateSouhaitee ? fDate(x.dateSouhaitee) : '<span class="doux">Aucune : affichée au jour de la demande</span>'}</dd><dt>Demandé le</dt><dd>${fDate(x.creeLe)}</dd><dt>Précisions</dt><dd class="description">${x.note ? esc(x.note) : '<span class="doux">—</span>'}</dd></dl>`,
+    piedHTML: (x.statut === 'nouvelle' ? btn('Refuser', 'demandeStatut', `${at} data-s="refusee"`) + btn('Accepter', 'demandeStatut', `${at} data-s="acceptee"`, 'primaire') : '') + (x.statut === 'acceptee' ? btn('Soin fait', 'demandeStatut', `${at} data-s="faite"`, 'primaire') : '')
+  });
+};
+
 // ================= Soins et santé =================
 VUES.soins = ['Soins et santé', function () {
   const pres = presents(), ech = echeances().filter(e => !ui.fSoin || e.type === ui.fSoin);
@@ -3746,7 +3948,8 @@ A.exportSoins = () => {
 VUES.planning = ['Planning', function () {
   const a = auj(), ech = echeances(), jours = [0, 1, 2, 3, 4, 5, 6].map(i => plusJours(ui.semaine, i));
   const oublis = tri(S.agenda.filter(e => !e.fait && e.date < a), e => e.date);
-  return entete('Planning', `Semaine du ${fDate(jours[0])} au ${fDate(jours[6])}. Les soins à refaire s'ajoutent tout seuls.`,
+  const seances = S.cartes.reduce((o, k) => o.concat(seancesDe(k).filter(s => !s.coursId).map(s => ({ k, s }))), []), dems = S.demandes.filter(x => x.statut === 'nouvelle' || x.statut === 'acceptee');
+  return entete('Planning', `Semaine du ${fDate(jours[0])} au ${fDate(jours[6])}. Les soins à refaire, les soins demandés par les clients et les séances des cartes s'ajoutent tout seuls.`,
     btn('‹', 'semaine', 'data-n="-7" aria-label="Semaine précédente"') + btn("Aujourd'hui", 'semaine', 'data-n="0"') + btn('›', 'semaine', 'data-n="7" aria-label="Semaine suivante"') + btn('Ajouter au planning', 'formEvt', '', 'primaire')) +
     `<div class="semaine">${jours.map(j => {
       const ev = tri(S.agenda.filter(e => e.date === j), e => e.heure || '99'), so = ech.filter(e => e.date === j);
@@ -3754,6 +3957,8 @@ VUES.planning = ['Planning', function () {
         ${ev.map(e => `<button type="button" class="evt ${e.fait ? 'fait' : ''}" data-a="formEvt" data-id="${esc(e.id)}">${e.heure ? `<b>${esc(e.heure)}</b> ` : ''}${esc(e.titre)}${e.chevalId ? ` · ${esc(nomCheval(e.chevalId))}` : ''}</button>`).join('')}
         ${tri(S.cours.filter(k => k.date === j), k => k.debut).map(k => `<button type="button" class="evt" data-a="voirCours" data-id="${esc(k.id)}"><b>${esc(k.debut)}</b> ${esc(k.titre)} · ${(k.inscrits || []).length}/${k.places}</button>`).join('')}
         ${so.map(e => `<button type="button" class="evt soin" data-a="formSoin" data-cheval="${esc(e.cheval.id)}" data-type="${e.type}">${TYPES_SOIN[e.type]} · ${esc(e.cheval.nom)}</button>`).join('')}
+        ${tri(dems.filter(x => (x.dateSouhaitee || x.creeLe) === j), x => x.creeLe || '').map(x => `<button type="button" class="evt demande ${x.statut}" data-a="voirDemande" data-id="${esc(x.id)}">${x.statut === 'nouvelle' ? 'Demande' : 'Accepté'} : ${TYPES_SOIN[x.type] || 'Soin'} · ${esc(nomCheval(x.chevalId))}${x.dateSouhaitee ? '' : ' <span class="doux">(sans date)</span>'}</button>`).join('')}
+        ${tri(seances.filter(x => x.s.date === j), x => x.s.heure || '99').map(x => `<button type="button" class="evt seance ${x.k.genre}" data-a="voirCarte" data-id="${esc(x.k.id)}">${x.s.heure ? `<b>${esc(x.s.heure)}</b> ` : ''}${genreCarte(x.k).seance} · ${esc(nomCheval(x.s.chevalId))}</button>`).join('')}
         <button type="button" class="lien petit" data-a="formEvt" data-date="${j}">+ Ajouter</button></div>`;
     }).join('')}</div>
     ${oublis.length ? `<section class="carte"><h2>Jours passés, non cochés</h2><ul class="liste">${oublis.map(e => `<li><div>${fDate(e.date)} · <b>${esc(e.titre)}</b>${e.exemple ? ' ' + pill('Exemple', 'or') : ''}</div><span class="actions">${btn('Fait', 'evtFait', `data-id="${esc(e.id)}"`, 'mini')}${btn('Modifier', 'formEvt', `data-id="${esc(e.id)}"`, 'mini')}</span></li>`).join('')}</ul></section>` : ''}`;
@@ -3867,7 +4072,7 @@ VUES.tarifs = ['Tarifs', function () {
       <p class="petit doux">Le point doré situe votre tarif entre le prix le plus bas, la moyenne et le prix le plus haut relevés dans un rayon de 20 km.</p></section>
     <section class="carte"><h2>Prestations et forfaits</h2><div class="defile"><table><thead><tr><th>Prestation</th><th class="d">Prix TTC</th><th class="d">TVA</th><th>Facturation</th><th class="d">Chevaux abonnés</th></tr></thead><tbody>
       ${c.prestations.map(p => `<tr data-a="formPrestation" data-id="${esc(p.id)}" tabindex="0"><td><b>${esc(p.nom)}</b></td><td class="d num">${eur0(p.prix)}</td><td class="d num">${pct(p.tva)}</td><td>${p.mensuel ? pill('Chaque mois', 'info') : pill("À l'unité")}</td><td class="d num">${p.mensuel ? pres.filter(x => (x.forfaits || []).includes(p.id)).length : '<span class="doux">—</span>'}</td></tr>`).join('') || '<tr><td colspan="5" class="vide">Aucune prestation.</td></tr>'}</tbody></table></div>
-      <p class="petit doux">Un forfait « chaque mois » se coche dans la fiche du cheval et s'ajoute à sa pension. Une prestation « à l'unité » (cours, soin) se saisit quand elle a lieu.</p></section>`;
+      <p class="petit doux">Un forfait « chaque mois » se coche dans la fiche du cheval et s'ajoute à sa pension. Une prestation « à l'unité » (cours, soin) se saisit quand elle a lieu.</p></section>` + tableModelesCartes();
 }];
 A.formPension = d => {
   const c = C(), ex = d.id ? pension(d.id) : null, p = ex || { tva: 0.055, rations: {}, marche: {} }, m = p.marche || {};
