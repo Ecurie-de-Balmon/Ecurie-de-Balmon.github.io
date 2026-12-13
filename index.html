@@ -342,7 +342,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 </div>
 <div id="modale" hidden></div>
 <div id="toasts" aria-live="polite"></div>
-<script>window.BALMON_VERSION = "2026-12-13T17:25";</script>
+<script>window.BALMON_VERSION = "2026-12-13T17:36";</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
@@ -984,7 +984,7 @@ const COLS = ['chevaux', 'proprietaires', 'factures', 'soins', 'agenda', 'consos
 const S = { pret: false, lent: false, config: null, plan: null, corbeille: [], recu: {}, lecture: false };
 COLS.forEach(c => { S[c] = []; });
 const ui = {
-  vue: 'tableau-de-bord', cheval: null, proprio: null, qChevaux: '', fPension: '', fStatut: 'presents', qProprios: '', qPens: '', sellerie: '', ongletTaches: 'travaux', tachesFaites: '', simu: null, presta: null, prestaVu: null, moisHeures: '',
+  vue: 'tableau-de-bord', cheval: null, proprio: null, qChevaux: '', fPension: '', fStatut: 'presents', qProprios: '', qPens: '', qExt: '', sellerie: '', ongletTaches: 'travaux', tachesFaites: '', simu: null, presta: null, prestaVu: null, moisHeures: '',
   periode: auj().slice(0, 7), fFact: 'toutes', ongletSoins: 'echeances', fSoin: '', semaine: lundi(auj()), ongletReg: 'mouvements',
   jour: auj(), jourClient: auj(), client: null, ongletClient: 'reserver', modeClient: false,
   menus: {}, dernier: {}, planEdition: false, planNiveau: null, planVue: {}, calques: { limites: true, parcelles: false, zones: true, camera: true, eau: true, reseau: true, securite: true }
@@ -1025,7 +1025,7 @@ const pension = id => C().pensions.find(p => p.id === id);
 const prestation = id => C().prestations.find(p => p.id === id);
 const logement = id => C().logements.find(l => l.id === id);
 const presents = () => S.chevaux.filter(c => c.statut !== 'parti');
-const nomCheval = id => { const c = cheval(id); return c ? c.nom : 'Cheval supprimé'; };
+const nomCheval = id => { if (String(id || '').startsWith('ext:')) { const p = proprio(String(id).slice(4)); return (p && p.chevalNom) || 'Cheval du cavalier'; } const c = cheval(id); return c ? c.nom : 'Cheval supprimé'; }; // « ext:<id> » : le cheval d'un cavalier extérieur
 const nomProprio = id => { const p = proprio(id); return p ? p.nom : '—'; };
 
 // ================= Écriture =================
@@ -1237,7 +1237,7 @@ const MENUS = [
   { id: 'accueil', nom: 'Accueil', ic: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', vues: ['tableau-de-bord', 'planning'] },
   { id: 'chevaux', nom: 'Chevaux', ic: '<path d="M8 3H5.5v9.5a6.5 6.5 0 0 0 13 0V3H16v9.5a4 4 0 0 1-8 0z"/>', vues: ['chevaux', 'soins', 'demandes', 'hebergement', 'registre'] },
   { id: 'clients', nom: 'Clients', ic: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.3c2.1.8 3.5 2.9 3.5 5.7"/>', vues: ['proprietaires', 'pensionnaires', 'selleries', 'espace-client'] },
-  { id: 'prestations', nom: 'Prestations', ic: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h3M8 17h6"/>', vues: ['reservations', 'cours', 'cartes'] },
+  { id: 'prestations', nom: 'Prestations', ic: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h3M8 17h6"/>', vues: ['reservations', 'cours', 'cartes', 'exterieurs'] },
   { id: 'site', nom: 'Le site', ic: '<path d="M12 21s7-6.1 7-11.5a7 7 0 0 0-14 0C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', vues: ['plan', 'cameras', 'energie', 'taches'] },
   { id: 'stocks', nom: 'Stocks', ic: '<path d="M4 9l8-5 8 5v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M8 20v-6h8v6M8 14l8 6M16 14l-8 6"/>', vues: ['stocks'] },
   { id: 'gestion', nom: 'Gestion', ic: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>', vues: ['facturation', 'tarifs', 'prestataires'] },
@@ -1490,7 +1490,7 @@ A.supprConso = d => action(() => effacer('consos', d.id));
 // ================= Propriétaires =================
 const soldeProprio = id => arr2(somme(S.factures.filter(f => f.proprietaireId === id), f => totaux(f).reste));
 VUES.proprietaires = ['Propriétaires', function () {
-  if (ui.proprio && proprio(ui.proprio) && !estPens(proprio(ui.proprio))) return ficheProprio(proprio(ui.proprio));
+  if (ui.proprio && proprio(ui.proprio) && !estPens(proprio(ui.proprio)) && !estExt(proprio(ui.proprio))) return ficheProprio(proprio(ui.proprio));
   ui.proprio = null;
   const q = min(ui.qProprios), l = tri(proprietairesSeuls().filter(p => !q || min(p.nom + ' ' + (p.ville || '') + ' ' + (p.email || '')).includes(q)), p => min(p.nom));
   return entete('Propriétaires', `${proprietairesSeuls().length} propriétaires. Chaque propriétaire reçoit une facture par mois pour l'ensemble de ses chevaux.`, btn('Nouveau propriétaire', 'formProprio', '', 'primaire')) +
@@ -1508,7 +1508,7 @@ function ficheProprio(p) {
     <section class="carte"><h2>Chevaux</h2>${ch.length ? `<ul class="liste">${ch.map(c => `<li><div><button type="button" class="lien" data-a="ouvrirCheval" data-id="${esc(c.id)}">${esc(c.nom)}</button> · ${esc((pension(c.pensionId) || { nom: 'pension à choisir' }).nom)}</div>${c.statut === 'parti' ? pill('Parti') : `<span class="num">${eur0((pension(c.pensionId) || {}).tarif)}</span>`}${pensHTML(c) ? `<div class="petit" style="flex-basis:100%">Pensionnaire : ${pensHTML(c)}</div>` : ''}</li>`).join('')}</ul>` : '<p class="vide">Aucun cheval rattaché. Choisissez ce propriétaire dans la fiche du cheval.</p>'}</section></div>
     ${sectionCartesClient(p)}<section class="carte"><h2>Factures</h2>${fa.length ? tableFactures(fa.map(f => ({ f, t: totaux(f) })), true) : '<p class="vide">Aucune facture pour ce propriétaire.</p>'}</section>`;
 }
-A.ouvrirProprio = d => { const v = estPens(proprio(d.id)) ? 'pensionnaires' : 'proprietaires'; ui.vue = v; ui.proprio = d.id; if (location.hash !== '#' + v) location.hash = v; planRender(); };
+A.ouvrirProprio = d => { const v = estPens(proprio(d.id)) ? 'pensionnaires' : estExt(proprio(d.id)) ? 'exterieurs' : 'proprietaires'; ui.vue = v; ui.proprio = d.id; if (location.hash !== '#' + v) location.hash = v; planRender(); };
 A.formProprio = d => {
   const ex = d.id ? proprio(d.id) : null, p = ex || {};
   ouvrirForm({
@@ -1726,7 +1726,7 @@ A.formInstallation = d => {
 const placesCours = k => (+k.places || 0) - (k.inscrits || []).length;
 const prixCours = k => prestation(k.prestationId) || { nom: 'Cours collectif', prix: 0, tva: 0.055 };
 // Avec une carte de cours : la séance est d'abord déduite de la carte, puis l'inscription est enregistrée (la séance est rendue si l'inscription échoue).
-async function inscrire(coursId, chevalId, clientId, carteId) {
+async function inscrire(coursId, chevalId, clientId, carteId, surPlace) {
   const k = parId('cours', coursId); if (!k) throw new Error('Ce cours n\'existe plus.');
   if ((k.inscrits || []).some(i => i.chevalId === chevalId)) throw new Error('Ce cheval est déjà inscrit.');
   if (placesCours(k) <= 0) throw new Error('Ce cours est complet.');
@@ -1737,7 +1737,7 @@ async function inscrire(coursId, chevalId, clientId, carteId) {
     if (c.clientId !== qui) throw new Error(`Cette carte appartient à ${nomProprio(c.clientId)}, pas au cavalier inscrit (${nomProprio(qui)}).`);
     seance = await ajouterSeance(carteId, { date: k.date, chevalId, coursId: k.id });
   }
-  const ins = Object.assign({ chevalId, le: auj() }, clientId && clientId !== (cheval(chevalId) || {}).proprietaireId ? { clientId } : {}, carteId ? { carteId } : {});
+  const ins = Object.assign({ chevalId, le: auj() }, clientId && clientId !== (cheval(chevalId) || {}).proprietaireId ? { clientId } : {}, carteId ? { carteId } : {}, surPlace && !carteId ? { surPlace: true } : {});
   try { await sauver('cours', Object.assign({}, parId('cours', coursId) || k, { inscrits: (k.inscrits || []).concat([ins]) })); }
   catch (e) { if (seance) await retirerSeance(carteId, x => x.id === seance).catch(() => {}); throw e; }
 }
@@ -1751,26 +1751,30 @@ const ligneCours = k => `${JOURS[dt(k.date).getDay()]} ${fDate(k.date)} · ${esc
 VUES.cours = ['Cours collectifs', function () {
   const a = auj(), av = tri(S.cours.filter(x => x.date >= a), x => x.date + x.debut), fa = tri(S.cours.filter(x => x.date < a && !x.facture && payantsCours(x).length), x => x.date);
   return entete('Cours collectifs', "L'enseignant crée les séances ici. Les propriétaires s'y inscrivent depuis l'Espace client, dans la limite des places, et chaque participant est facturé une fois le cours passé.", btn('Créer un cours', 'formCours', '', 'primaire')) +
-    (fa.length ? `<section class="carte"><h2>Cours passés à facturer</h2><ul class="liste">${fa.map(k => `<li><div><b>${esc(k.titre)}</b> · ${ligneCours(k)} · ${payantsCours(k).length} participant${payantsCours(k).length > 1 ? 's' : ''} à facturer${payantsCours(k).length < k.inscrits.length ? ` (${k.inscrits.length - payantsCours(k).length} avec une carte)` : ''}</div><span class="actions">${btn(`Facturer ${eur0(prixCours(k).prix)} par participant`, 'facturerCours', `data-id="${esc(k.id)}"`, 'mini')}${btn('Voir', 'voirCours', `data-id="${esc(k.id)}"`, 'mini')}</span></li>`).join('')}</ul></section>` : '') +
+    (fa.length ? `<section class="carte"><h2>Cours passés à facturer</h2><ul class="liste">${fa.map(k => `<li><div><b>${esc(k.titre)}</b> · ${ligneCours(k)} · ${payantsCours(k).length} participant${payantsCours(k).length > 1 ? 's' : ''} à facturer${payantsCours(k).length < k.inscrits.length ? ` (${k.inscrits.length - payantsCours(k).length} avec une carte ou payé sur place)` : ''}</div><span class="actions">${btn(`Facturer ${eur0(prixCours(k).prix)} par participant`, 'facturerCours', `data-id="${esc(k.id)}"`, 'mini')}${btn('Voir', 'voirCours', `data-id="${esc(k.id)}"`, 'mini')}</span></li>`).join('')}</ul></section>` : '') +
     `<section class="carte"><h2>Cours à venir</h2>${av.length ? `<div class="defile"><table><thead><tr><th>Date et horaire</th><th>Cours</th><th>Enseignant</th><th>Lieu</th><th>Inscrits</th></tr></thead><tbody>${av.map(k => { const p = placesCours(k); return `<tr data-a="voirCours" data-id="${esc(k.id)}" tabindex="0"><td class="num" style="text-transform:capitalize">${ligneCours(k)}</td><td><b>${esc(k.titre)}</b>${k.exemple ? ' ' + pill('Exemple', 'or') : ''}${k.niveau ? `<div class="doux petit">${esc(k.niveau)}</div>` : ''}</td><td>${esc(k.enseignant) || '<span class="doux">—</span>'}</td><td>${esc((installation(k.installationId) || { nom: '—' }).nom)}</td><td>${pill(`${(k.inscrits || []).length} / ${k.places}`, p <= 0 ? 'warn' : 'ok')} ${p <= 0 ? '<span class="petit doux">complet</span>' : `<span class="petit doux">${p} libre${p > 1 ? 's' : ''}</span>`}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="vide">Aucun cours programmé.</p>'}</section>`;
 }];
 A.voirCours = d => {
   const k = parId('cours', d.id); if (!k) return;
   const ins = k.inscrits || [], pris = new Set(ins.map(i => i.chevalId)), at = `data-id="${esc(k.id)}"`, libres = tri(presents().filter(c => !pris.has(c.id)), c => min(c.nom));
+  const exts = tri(exterieurs().filter(p => !pris.has('ext:' + p.id) && p.actif !== false), p => min(p.nom)), places = placesCours(k) > 0 && (libres.length || exts.length);
+  const optsRegle = v => { const x = String(v || '').split('|'), qui = x[0] ? cavalierDe(x[0], x[1] || '') : ''; return cartesDuClient(qui, 'cours').filter(carteActive).map(c => ['carte:' + c.id, `${c.nom} : ${resteCarte(c)} séance${resteCarte(c) > 1 ? 's' : ''} restante${resteCarte(c) > 1 ? 's' : ''}`]).concat([['facture', `À l'unité : ${eur0(prixCours(k).prix)} sur la prochaine facture`], ['place', 'Payé sur place, sans facture']]); };
   ouvrirForm({
-    titre: k.titre, sansOk: placesCours(k) <= 0 || !libres.length, ok: 'Inscrire',
+    titre: k.titre, sansOk: !places, ok: 'Inscrire',
     html: `<p style="text-transform:capitalize">${ligneCours(k)}</p><dl class="fiche"><dt>Lieu</dt><dd>${esc((installation(k.installationId) || { nom: '—' }).nom)}</dd><dt>Enseignant</dt><dd>${esc(k.enseignant) || '—'}</dd><dt>Niveau</dt><dd>${esc(k.niveau) || '—'}</dd><dt>Tarif</dt><dd>${eur0(prixCours(k).prix)} par participant${k.facture ? ' · ' + pill('Facturé', 'ok') : ''}</dd><dt>Places</dt><dd>${ins.length} inscrits sur ${k.places}</dd></dl>
-      ${ins.length ? `<ul class="liste">${ins.map(i => `<li><div><b>${esc(nomCheval(i.chevalId))}</b> · ${esc(cavalierInscrit(i))}${i.clientId ? ' ' + pill('Pensionnaire', 'info') : ''}${regleParCarte(k, i) ? ' ' + pill('Carte', 'ok') : ''}</div>${k.facture ? '' : `<button type="button" class="lien" data-a="desinscrire" ${at} data-cheval="${esc(i.chevalId)}">Retirer</button>`}</li>`).join('')}</ul>` : '<p class="vide">Aucun inscrit pour le moment.</p>'}`,
-    champs: placesCours(k) > 0 && libres.length ? [{ n: 'chevalId', label: 'Inscrire un cheval et son cavalier', type: 'select', req: true, val: '', plein: true, options: [['', '— choisir —']].concat(libres.reduce((o, c) => o.concat(cavaliersDu(c).map(x => [c.id + '|' + x.id, `${c.nom} · ${x.nom}${x.pens ? ' (pensionnaire)' : ''}`])), [])), aide: 'Le cours est facturé au cavalier : au pensionnaire s\'il monte, sinon au propriétaire.' }].concat(S.cartes.some(c => c.genre === 'cours' && carteActive(c)) ? [{ n: 'carteId', label: 'Régler avec', type: 'select', val: '', plein: true, options: [['', `À l'unité : ${eur0(prixCours(k).prix)} sur la prochaine facture`]].concat(tri(S.cartes.filter(c => c.genre === 'cours' && carteActive(c)), c => min(nomProprio(c.clientId))).map(c => [c.id, `Carte de ${nomProprio(c.clientId)} : ${c.nom}, ${resteCarte(c)} restante${resteCarte(c) > 1 ? 's' : ''}`])) }] : []) : [],
+      ${ins.length ? `<ul class="liste">${ins.map(i => `<li><div><b>${esc(nomCheval(i.chevalId))}</b> · ${esc(cavalierInscrit(i))}${i.clientId ? ' ' + (estExt(proprio(i.clientId)) ? pill('Extérieur', 'or') : pill('Pensionnaire', 'info')) : ''}${regleParCarte(k, i) ? ' ' + pill('Carte', 'ok') : ''}${i.surPlace ? ' ' + pill('Payé sur place', 'ok') : ''}</div>${k.facture ? '' : `<button type="button" class="lien" data-a="desinscrire" ${at} data-cheval="${esc(i.chevalId)}">Retirer</button>`}</li>`).join('')}</ul>` : '<p class="vide">Aucun inscrit pour le moment.</p>'}`,
+    champs: places ? [{ n: 'chevalId', label: 'Inscrire un cheval et son cavalier', type: 'select', req: true, val: '', plein: true, options: [['', '— choisir —']].concat(libres.reduce((o, c) => o.concat(cavaliersDu(c).map(x => [c.id + '|' + x.id, `${c.nom} · ${x.nom}${x.pens ? ' (pensionnaire)' : ''}`])), []).concat(exts.map(p => ['ext:' + p.id + '|' + p.id, `${p.chevalNom || 'Son cheval'} · ${p.nom} (extérieur)`]))), aide: 'Le cours est facturé au cavalier : au pensionnaire s\'il monte, sinon au propriétaire.' },
+      { n: 'regle', label: 'Règlement', type: 'select', val: 'facture', plein: true, options: optsRegle(''), aide: 'Les cartes proposées sont celles du cavalier choisi.' }] : [],
+    surChange: el => { if (el.id !== 'f_chevalId') return; const r = $('#f_regle'); if (r) r.innerHTML = optsRegle(el.value).map((o, i) => `<option value="${esc(o[0])}"${i === 0 ? ' selected' : ''}>${esc(o[1])}</option>`).join(''); },
     piedHTML: btn('Modifier le cours', 'formCours', at) + (k.date < auj() && !k.facture && payantsCours(k).length ? btn('Facturer les participants', 'facturerCours', at) : ''),
-    onOk: async v => { const x = String(v.chevalId).split('|'); await inscrire(k.id, x[0], x[1] || '', v.carteId || ''); toast(v.carteId ? 'Inscription enregistrée : une séance est déduite de la carte.' : 'Inscription enregistrée.'); },
+    onOk: async v => { const x = String(v.chevalId).split('|'), r = String(v.regle || 'facture'), carteId = r.startsWith('carte:') ? r.slice(6) : ''; await inscrire(k.id, x[0], x[1] || '', carteId, r === 'place'); toast(carteId ? 'Inscription enregistrée : une séance est déduite de la carte.' : r === 'place' ? 'Inscription enregistrée : payé sur place, rien à facturer.' : 'Inscription enregistrée.'); },
     supprimer: async () => { for (const i of ins.filter(x => x.carteId)) await retirerSeance(i.carteId, s => s.coursId === k.id && s.chevalId === i.chevalId); await effacer('cours', k.id); }, texteSuppr: ins.length ? `${ins.length} inscrits seront désinscrits${ins.some(x => x.carteId) ? ' et les séances rendues aux cartes' : ''}. Pensez à les prévenir.` : 'Le cours sera supprimé.'
   });
 };
 A.desinscrire = d => action(async () => { await desinscrire(d.id, d.cheval); if (formCourant) fermerForm(); toast('Inscription retirée.'); });
 A.facturerCours = d => {
   const k = parId('cours', d.id), p = prixCours(k), l = payantsCours(k), n = l.length, nc = (k.inscrits || []).length - n;
-  confirmer('Facturer le cours', `${n} participant${n > 1 ? 's' : ''} à ${eur0(p.prix)} : la ligne « ${p.nom} – ${k.titre} » sera ajoutée à la prochaine facture de chaque cavalier (pensionnaire ou propriétaire).${nc ? ` ${nc} participant${nc > 1 ? 's ont' : ' a'} réglé avec une carte : rien à facturer pour ${nc > 1 ? 'eux' : 'lui'}.` : ''}`, 'Facturer', async () => {
+  confirmer('Facturer le cours', `${n} participant${n > 1 ? 's' : ''} à ${eur0(p.prix)} : la ligne « ${p.nom} – ${k.titre} » sera ajoutée à la prochaine facture de chaque cavalier (pensionnaire ou propriétaire).${nc ? ` ${nc} participant${nc > 1 ? 's ont' : ' a'} déjà réglé (carte ou sur place) : rien à facturer pour ${nc > 1 ? 'eux' : 'lui'}.` : ''}`, 'Facturer', async () => {
     for (const i of l) await sauver('consos', Object.assign({ chevalId: i.chevalId, date: k.date, libelle: `${p.nom} – ${k.titre}`, qte: 1, prix: +p.prix || 0, tva: +p.tva || 0 }, i.clientId ? { clientId: i.clientId } : {}));
     await sauver('cours', Object.assign({}, k, { facture: true })); toast('Participants facturés.');
   });
@@ -3011,7 +3015,9 @@ const estPens = p => !!p && p.categorie === 'pensionnaire';
 const proprioEcurie = p => !!p && p.ecurie === true;
 const chevalEcurie = c => !!c && proprioEcurie(proprio(c.proprietaireId));
 const pillEcurie = () => pill('Écurie', 'info');
-const proprietairesSeuls = () => S.proprietaires.filter(p => !estPens(p));
+// Cavalier extérieur : vient avec son propre cheval prendre des cours, sans pension à l'écurie (categorie « exterieur »)
+const estExt = p => !!p && p.categorie === 'exterieur';
+const proprietairesSeuls = () => S.proprietaires.filter(p => !estPens(p) && !estExt(p));
 const pensionnaires = () => S.proprietaires.filter(estPens);
 const monteActif = (m, d1, d2) => (!m.depuis || m.depuis <= (d2 || auj())) && (!m.jusquA || m.jusquA >= (d1 || auj()));
 const montes = (p, tous) => (p.montes || []).filter(m => tous || monteActif(m));
@@ -3765,7 +3771,7 @@ A.autoriserPresta = d => {
 };
 
 // Généré par historique.py depuis historique-versions.json : ne pas modifier à la main
-const HISTORIQUE = [{"quand": "2026-11-30T16:34", "titre": "Mise en ligne de l'application", "details": ["L'application de gestion est publiée sur ecurie-de-balmon.github.io, avec ses données dans Firebase."]}, {"quand": "2026-11-30T20:01", "titre": "Pensionnaires", "details": ["Nouvelle catégorie Pensionnaires dans Clients : cheval monté, contrepartie, part des frais, cours."]}, {"quand": "2026-11-30T20:16", "titre": "Selleries", "details": ["Chaque propriétaire et pensionnaire est affecté à la sellerie 1 ou 2, avec la liste par sellerie.", "Le partage des frais n'est plus facturé par l'écurie."]}, {"quand": "2026-11-30T20:31", "titre": "Espace client", "details": ["Texte d'aperçu mis à jour."]}, {"quand": "2026-11-30T20:50", "titre": "Comptes clients", "details": ["Chaque propriétaire ou pensionnaire peut créer son compte et ouvrir son propre espace."]}, {"quand": "2026-11-30T21:01", "titre": "Écran de connexion", "details": ["Lisible quand le téléphone est en mode sombre."]}, {"quand": "2026-11-30T21:06", "titre": "Installer l'application", "details": ["Nouveau bouton « Installer l'application » sur l'écran de connexion et dans l'espace client."]}, {"quand": "2026-11-30T21:32", "titre": "Stocks et rations", "details": ["Stocks et rations ont leur propre menu."]}, {"quand": "2026-12-02T11:38", "titre": "Rentabilité, tâches et signalements", "details": ["Nouveau menu Rentabilité.", "Tâches de travaux et d'entretien.", "« Signaler un problème » avec photos dans l'espace client."]}, {"quand": "2026-12-03T15:08", "titre": "Prestataires", "details": ["Fiches des prestataires et heures réalisées, validées par l'écurie.", "Espace prestataire pour noter ses heures.", "Un même compte peut être client et prestataire."]}, {"quand": "2026-12-12T10:58", "titre": "Cartes de cours et forfaits travail", "details": ["Types de cartes dans Tarifs (nombre de séances, prix) et vente à un client, avec ajout possible à sa prochaine facture.", "Le client utilise ses séances depuis l'onglet Cartes de son espace ou en s'inscrivant à un cours collectif ; le compteur est visible des deux côtés.", "Forfait travail : le client choisit la date et le travail souhaité, la séance s'affiche dans le planning.", "Les soins demandés par les clients s'affichent dans le planning.", "Inscriptions aux cours collectifs protégées : un client ne peut inscrire ou désinscrire que ses propres chevaux."]}, {"quand": "2026-12-12T12:39", "titre": "Soins dans le planning", "details": ["Les soins enregistrés s'affichent dans le planning, à leur date."]}, {"quand": "2026-12-12T13:43", "titre": "Chevaux de l'écurie", "details": ["Case « Chevaux de l'écurie : ne pas facturer » sur la fiche propriétaire : pas de facture, pas de recette dans la rentabilité, badge « Écurie »."]}, {"quand": "2026-12-12T14:01", "titre": "Cours des prestataires", "details": ["Fiche prestataire : « Donne des cours à l'écurie », montant par séance, TVA et adresse.", "Onglet « Mes cours » : le prestataire note les cours qu'il donne à l'écurie.", "L'écurie ajuste le montant d'une séance si besoin et crée la facture du prestataire."]}, {"quand": "2026-12-12T14:20", "titre": "Historique des mises à jour ; participation aux installations des prestataires, sans validation", "details": ["Nouvelle carte « Historique des mises à jour » dans Réglages : chaque mise à jour avec sa date, son heure et le détail des changements.", "Cours des prestataires : « Participation aux installations » remplace « Montant facturé par l'écurie ».", "Les cours notés par un prestataire sont acquis sans validation ; l'écurie peut seulement en refuser un, avec un motif visible par le prestataire."]}, {"quand": "2026-12-12T14:30", "titre": "Historique : seule la dernière mise à jour s'affiche dans Réglages, sous la version de l'application", "details": ["L'encart « Dernière mise à jour » est placé tout en bas des Réglages, sous « Version de l'application », sur la même largeur.", "Il ne montre que le détail de la dernière mise à jour ; le bouton « Voir les mises à jour plus anciennes » ouvre la page Historique des mises à jour."]}, {"quand": "2026-12-12T19:12", "titre": "Nouveau : calendrier annuel des vaccins des chevaux présents, imprimable", "details": ["Soins et santé › « Calendrier des vaccins » : tous les chevaux présents (pas ceux sortis), mois par mois, avec les vaccins faits (jour, produit) et les rappels à faire ou en retard.", "Navigation d'une année à l'autre ; un clic sur une case ouvre le soin.", "Bouton « Imprimer » : PDF A4 paysage avec le tableau complet, prêt à imprimer."]}, {"quand": "2026-12-13T11:51", "titre": "Soins prévus : un soin peut être enregistré à l'avance et validé quand il est fait", "details": ["Case « Prévu, pas encore fait » dans le formulaire de soin : le soin s'affiche comme une échéance (Soins et santé, planning, calendrier des vaccins) sans compter comme réalisé ni entrer au registre sanitaire.", "Bouton « Fait » sur une échéance prévue : le soin est validé à la date du jour et le rappel suivant est programmé."]}, {"quand": "2026-12-13T12:24", "titre": "Planning des vaccins à imprimer sur une page", "details": ["Le bouton Imprimer du calendrier des vaccins produit un planning d'une saison, de septembre à août, sur une seule feuille A4 paysage, comme le planning papier", "Pour chaque cheval : nom, vaccin et date ; pastille pleine si fait, vide si prévu, rouge si en retard", "Mois de vermifuge en en-tête orange avec le jour", "Boutons ‹ et › pour choisir la saison à imprimer"]}, {"quand": "2026-12-13T12:28", "titre": "Planning des vaccins plus élégant", "details": ["Planning imprimé redessiné : cartes arrondies par mois, bandeau aux couleurs de l'écurie, doré pour les mois de vermifuge", "Pour chaque cheval : nom, étiquette du vaccin (TG, TGR) et date, sans statut fait ou prévu"]}, {"quand": "2026-12-13T12:52", "titre": "Planning des vaccins : couleurs et vermifuge de l'écurie", "details": ["Le planning à imprimer garde toujours le vert et le doré, quelle que soit la palette de l'application", "Nouveau bouton « Vermifuge de l'écurie » dans le calendrier des vaccins : jour et mois du vermifuge collectif (par défaut novembre, février et mai, le 15)", "Les mois de vermifuge s'affichent en doré avec « Vermifuge le 15 »"]}, {"quand": "2026-12-13T12:53", "titre": "Planning des vaccins : TG et TGR en couleurs différentes", "details": ["Sur le planning à imprimer, les étiquettes TG sont en bleu et TGR en bordeaux, avec une légende en bas de page"]}, {"quand": "2026-12-13T17:15", "titre": "Hébergement : box de la partie haute et de la partie basse", "details": ["Les box sont séparés en deux cartes : partie haute et partie basse", "Bouton « Répartir haut / bas » pour cocher d'un coup les box de la partie haute", "La partie se règle aussi box par box, en cliquant sur son nom"]}, {"quand": "2026-12-13T17:25", "titre": "Nouveau menu Prestations", "details": ["Réservations, cours collectifs, cartes et forfaits sont regroupés dans un menu Prestations", "Le menu Clients garde les propriétaires, les pensionnaires, les selleries et l'espace client", "Hébergement : le bouton « Répartir haut / bas » est retiré ; la partie d'un box se règle en cliquant sur son nom"]}];
+const HISTORIQUE = [{"quand": "2026-11-30T16:34", "titre": "Mise en ligne de l'application", "details": ["L'application de gestion est publiée sur ecurie-de-balmon.github.io, avec ses données dans Firebase."]}, {"quand": "2026-11-30T20:01", "titre": "Pensionnaires", "details": ["Nouvelle catégorie Pensionnaires dans Clients : cheval monté, contrepartie, part des frais, cours."]}, {"quand": "2026-11-30T20:16", "titre": "Selleries", "details": ["Chaque propriétaire et pensionnaire est affecté à la sellerie 1 ou 2, avec la liste par sellerie.", "Le partage des frais n'est plus facturé par l'écurie."]}, {"quand": "2026-11-30T20:31", "titre": "Espace client", "details": ["Texte d'aperçu mis à jour."]}, {"quand": "2026-11-30T20:50", "titre": "Comptes clients", "details": ["Chaque propriétaire ou pensionnaire peut créer son compte et ouvrir son propre espace."]}, {"quand": "2026-11-30T21:01", "titre": "Écran de connexion", "details": ["Lisible quand le téléphone est en mode sombre."]}, {"quand": "2026-11-30T21:06", "titre": "Installer l'application", "details": ["Nouveau bouton « Installer l'application » sur l'écran de connexion et dans l'espace client."]}, {"quand": "2026-11-30T21:32", "titre": "Stocks et rations", "details": ["Stocks et rations ont leur propre menu."]}, {"quand": "2026-12-02T11:38", "titre": "Rentabilité, tâches et signalements", "details": ["Nouveau menu Rentabilité.", "Tâches de travaux et d'entretien.", "« Signaler un problème » avec photos dans l'espace client."]}, {"quand": "2026-12-03T15:08", "titre": "Prestataires", "details": ["Fiches des prestataires et heures réalisées, validées par l'écurie.", "Espace prestataire pour noter ses heures.", "Un même compte peut être client et prestataire."]}, {"quand": "2026-12-12T10:58", "titre": "Cartes de cours et forfaits travail", "details": ["Types de cartes dans Tarifs (nombre de séances, prix) et vente à un client, avec ajout possible à sa prochaine facture.", "Le client utilise ses séances depuis l'onglet Cartes de son espace ou en s'inscrivant à un cours collectif ; le compteur est visible des deux côtés.", "Forfait travail : le client choisit la date et le travail souhaité, la séance s'affiche dans le planning.", "Les soins demandés par les clients s'affichent dans le planning.", "Inscriptions aux cours collectifs protégées : un client ne peut inscrire ou désinscrire que ses propres chevaux."]}, {"quand": "2026-12-12T12:39", "titre": "Soins dans le planning", "details": ["Les soins enregistrés s'affichent dans le planning, à leur date."]}, {"quand": "2026-12-12T13:43", "titre": "Chevaux de l'écurie", "details": ["Case « Chevaux de l'écurie : ne pas facturer » sur la fiche propriétaire : pas de facture, pas de recette dans la rentabilité, badge « Écurie »."]}, {"quand": "2026-12-12T14:01", "titre": "Cours des prestataires", "details": ["Fiche prestataire : « Donne des cours à l'écurie », montant par séance, TVA et adresse.", "Onglet « Mes cours » : le prestataire note les cours qu'il donne à l'écurie.", "L'écurie ajuste le montant d'une séance si besoin et crée la facture du prestataire."]}, {"quand": "2026-12-12T14:20", "titre": "Historique des mises à jour ; participation aux installations des prestataires, sans validation", "details": ["Nouvelle carte « Historique des mises à jour » dans Réglages : chaque mise à jour avec sa date, son heure et le détail des changements.", "Cours des prestataires : « Participation aux installations » remplace « Montant facturé par l'écurie ».", "Les cours notés par un prestataire sont acquis sans validation ; l'écurie peut seulement en refuser un, avec un motif visible par le prestataire."]}, {"quand": "2026-12-12T14:30", "titre": "Historique : seule la dernière mise à jour s'affiche dans Réglages, sous la version de l'application", "details": ["L'encart « Dernière mise à jour » est placé tout en bas des Réglages, sous « Version de l'application », sur la même largeur.", "Il ne montre que le détail de la dernière mise à jour ; le bouton « Voir les mises à jour plus anciennes » ouvre la page Historique des mises à jour."]}, {"quand": "2026-12-12T19:12", "titre": "Nouveau : calendrier annuel des vaccins des chevaux présents, imprimable", "details": ["Soins et santé › « Calendrier des vaccins » : tous les chevaux présents (pas ceux sortis), mois par mois, avec les vaccins faits (jour, produit) et les rappels à faire ou en retard.", "Navigation d'une année à l'autre ; un clic sur une case ouvre le soin.", "Bouton « Imprimer » : PDF A4 paysage avec le tableau complet, prêt à imprimer."]}, {"quand": "2026-12-13T11:51", "titre": "Soins prévus : un soin peut être enregistré à l'avance et validé quand il est fait", "details": ["Case « Prévu, pas encore fait » dans le formulaire de soin : le soin s'affiche comme une échéance (Soins et santé, planning, calendrier des vaccins) sans compter comme réalisé ni entrer au registre sanitaire.", "Bouton « Fait » sur une échéance prévue : le soin est validé à la date du jour et le rappel suivant est programmé."]}, {"quand": "2026-12-13T12:24", "titre": "Planning des vaccins à imprimer sur une page", "details": ["Le bouton Imprimer du calendrier des vaccins produit un planning d'une saison, de septembre à août, sur une seule feuille A4 paysage, comme le planning papier", "Pour chaque cheval : nom, vaccin et date ; pastille pleine si fait, vide si prévu, rouge si en retard", "Mois de vermifuge en en-tête orange avec le jour", "Boutons ‹ et › pour choisir la saison à imprimer"]}, {"quand": "2026-12-13T12:28", "titre": "Planning des vaccins plus élégant", "details": ["Planning imprimé redessiné : cartes arrondies par mois, bandeau aux couleurs de l'écurie, doré pour les mois de vermifuge", "Pour chaque cheval : nom, étiquette du vaccin (TG, TGR) et date, sans statut fait ou prévu"]}, {"quand": "2026-12-13T12:52", "titre": "Planning des vaccins : couleurs et vermifuge de l'écurie", "details": ["Le planning à imprimer garde toujours le vert et le doré, quelle que soit la palette de l'application", "Nouveau bouton « Vermifuge de l'écurie » dans le calendrier des vaccins : jour et mois du vermifuge collectif (par défaut novembre, février et mai, le 15)", "Les mois de vermifuge s'affichent en doré avec « Vermifuge le 15 »"]}, {"quand": "2026-12-13T12:53", "titre": "Planning des vaccins : TG et TGR en couleurs différentes", "details": ["Sur le planning à imprimer, les étiquettes TG sont en bleu et TGR en bordeaux, avec une légende en bas de page"]}, {"quand": "2026-12-13T17:15", "titre": "Hébergement : box de la partie haute et de la partie basse", "details": ["Les box sont séparés en deux cartes : partie haute et partie basse", "Bouton « Répartir haut / bas » pour cocher d'un coup les box de la partie haute", "La partie se règle aussi box par box, en cliquant sur son nom"]}, {"quand": "2026-12-13T17:25", "titre": "Nouveau menu Prestations", "details": ["Réservations, cours collectifs, cartes et forfaits sont regroupés dans un menu Prestations", "Le menu Clients garde les propriétaires, les pensionnaires, les selleries et l'espace client", "Hébergement : le bouton « Répartir haut / bas » est retiré ; la partie d'un box se règle en cliquant sur son nom"]}, {"quand": "2026-12-13T17:36", "titre": "Cavaliers extérieurs", "details": ["Nouvelle page Cavaliers extérieurs dans le menu Prestations : fiche avec coordonnées et nom de son cheval", "Inscription aux cours depuis sa fiche ou depuis le cours, réglée avec sa carte, à l'unité sur facture ou payée sur place", "Les cours à l'unité s'ajoutent à sa facture comme pour les propriétaires", "Dans un cours, l'écurie ne voit que les cartes du cavalier choisi"]}];
 
 // ================= Cartes de séances de cours et forfaits travail =================
 // Un type de carte (Tarifs) fixe le nombre de séances et le prix. Une carte vendue à un client (collection « cartes »)
@@ -3893,7 +3899,7 @@ async function retirerSeance(carteId, f) {
 }
 A.formSeance = d => {
   const k = carte(d.id); if (!k) return;
-  const chx = tri(chevauxDe(k.clientId), c => min(c.nom)), g = genreCarte(k);
+  const pc = proprio(k.clientId), chx = estExt(pc) ? [{ id: 'ext:' + pc.id, nom: pc.chevalNom || 'Son cheval' }] : tri(chevauxDe(k.clientId), c => min(c.nom)), g = genreCarte(k);
   if (!chx.length) { toast('Aucun cheval en pension pour ce client.', 'crit'); return; }
   ouvrirForm({
     titre: g.seance, ok: 'Utiliser la séance', intro: `${k.nom} : ${resteCarte(k)} séance${resteCarte(k) > 1 ? 's' : ''} restante${resteCarte(k) > 1 ? 's' : ''}. La séance se déduit de la carte${k.genre === 'travail' ? " et s'affiche dans le planning de l'écurie" : ''}.${k.genre === 'cours' ? ' Pour un cours collectif, inscrivez-vous plutôt depuis l\'onglet Cours collectifs en choisissant la carte.' : ''}`,
@@ -3927,7 +3933,7 @@ function cartesClient(p) {
 // ---- Cours collectifs : inscription avec une carte
 // Un inscrit n'est pas facturé que si sa carte porte bien la séance de ce cours (sinon il est facturé à l'unité).
 const regleParCarte = (k, i) => { const c = i.carteId && carte(i.carteId); return !!c && seancesDe(c).some(s => s.coursId === k.id && s.chevalId === i.chevalId); };
-const payantsCours = k => (k.inscrits || []).filter(i => !regleParCarte(k, i));
+const payantsCours = k => (k.inscrits || []).filter(i => !regleParCarte(k, i) && !i.surPlace);
 const cavalierDe = (chevalId, clientId) => clientId && proprio(clientId) ? clientId : (cheval(chevalId) || {}).proprietaireId || '';
 A.inscrire = d => {
   const k = parId('cours', d.id), qui = cavalierDe(d.cheval, d.client), l = cartesDuClient(qui, 'cours').filter(carteActive);
@@ -4171,6 +4177,91 @@ A.imprimerVaccins = () => action(async () => {
   telecharger(`Planning-vaccins-${y}-${y + 1}.pdf`, doc.output('blob'));
   toast('Planning prêt : ouvrez le PDF pour l\'imprimer.');
 });
+
+
+// ================= Cavaliers extérieurs =================
+// Un cavalier extérieur vient avec son propre cheval prendre des cours, sans pension à l'écurie. Il est enregistré avec les clients
+// (collection « proprietaires », categorie « exterieur ») : il a ses coordonnées, ses cartes de cours et ses factures, mais pas d'accès à l'application.
+// Sara l'inscrit aux cours ; son cheval y figure sous l'identifiant « ext:<id du cavalier> » (il n'est pas dans la liste des chevaux de l'écurie).
+// Règlement de chaque cours : carte de séances, facture à l'unité à son nom, ou payé sur place (rien à facturer).
+const exterieurs = () => S.proprietaires.filter(estExt);
+const coursDeExt = (p, futurs) => { const a = auj(); return tri(S.cours.filter(k => (futurs ? k.date >= a : k.date < a) && (k.inscrits || []).some(i => i.chevalId === 'ext:' + p.id)), k => k.date + k.debut); };
+const regleExt = (k, i) => regleParCarte(k, i) ? pill('Carte', 'ok') : i.surPlace ? pill('Payé sur place', 'ok') : k.facture ? pill('Facturé', 'ok') : pill('À facturer', 'warn');
+
+VUES.exterieurs = ['Cavaliers extérieurs', function () {
+  if (ui.proprio && estExt(proprio(ui.proprio))) return ficheExt(proprio(ui.proprio));
+  ui.proprio = null;
+  const q = min(ui.qExt), tous = exterieurs(), l = tri(tous.filter(p => !q || min(p.nom + ' ' + (p.email || '') + ' ' + (p.chevalNom || '') + ' ' + (p.tel || '')).includes(q)), p => (p.actif === false ? '1' : '0') + min(p.nom));
+  return entete('Cavaliers extérieurs', `${pluriel(tous.length, 'cavalier', 'cavaliers')}. Ils viennent avec leur cheval prendre des cours, sans pension à l'écurie. Inscrivez-les depuis un cours collectif ou depuis leur fiche.`, btn('Nouveau cavalier extérieur', 'formExt', '', 'primaire')) +
+    `<section class="carte"><div class="filtres"><input type="search" id="q_ext" data-f="qExt" placeholder="Nom, cheval, téléphone" value="${esc(ui.qExt)}" aria-label="Rechercher un cavalier extérieur"></div>
+    ${l.length ? `<div class="defile"><table><thead><tr><th>Nom</th><th>Cheval</th><th>Téléphone</th><th>Prochain cours</th><th>Carte de cours</th><th class="d">Reste dû</th></tr></thead><tbody>
+    ${l.map(p => {
+      const k = coursDeExt(p, true)[0], c = cartesDuClient(p.id, 'cours').filter(carteActive)[0], s = soldeProprio(p.id);
+      return `<tr data-a="ouvrirProprio" data-id="${esc(p.id)}" tabindex="0"><td><b>${esc(p.nom)}</b>${p.actif === false ? ' ' + pill('Inactif') : ''}</td><td>${esc(p.chevalNom) || '<span class="doux">—</span>'}</td><td class="num">${esc(p.tel) || '<span class="doux">—</span>'}</td>
+        <td>${k ? `<span style="text-transform:capitalize">${JOURS[dt(k.date).getDay()]}</span> ${fDate(k.date)} · ${esc(k.titre)}` : '<span class="doux">—</span>'}</td>
+        <td>${c ? `${esc(c.nom)} · ${pluriel(resteCarte(c), 'séance', 'séances')}` : '<span class="doux">—</span>'}</td><td class="d num">${s > 0 ? `<b>${eur(s)}</b>` : '<span class="doux">—</span>'}</td></tr>`;
+    }).join('')}</tbody></table></div>` : `<p class="vide">${tous.length ? 'Aucun cavalier ne correspond à la recherche.' : 'Aucun cavalier extérieur pour le moment.'}</p>`}</section>`;
+}];
+
+function ficheExt(p) {
+  const id = esc(p.id), fa = tri(S.factures.filter(f => f.proprietaireId === p.id), f => f.date + f.numero).reverse(), s = soldeProprio(p.id);
+  const av = coursDeExt(p, true), pa = coursDeExt(p, false).reverse().slice(0, 20);
+  const dd = (t, v) => `<dt>${t}</dt><dd>${v ? esc(v) : '<span class="doux">—</span>'}</dd>`;
+  const ligne = k => { const i = k.inscrits.find(x => x.chevalId === 'ext:' + p.id); return `<li><div><b>${esc(k.titre)}</b> · <span style="text-transform:capitalize">${ligneCours(k)}</span> ${regleExt(k, i)}</div>${btn('Voir', 'voirCours', `data-id="${esc(k.id)}"`, 'mini')}</li>`; };
+  return `<div><button type="button" class="lien" data-a="fermerFiche">← Tous les cavaliers extérieurs</button></div>` +
+    entete(p.nom, pill('Extérieur', 'or') + ' ' + (p.actif === false ? pill('Inactif') + ' ' : '') + (s > 0 ? pill('Reste dû ' + eur(s), 'warn') : pill('À jour de ses règlements', 'ok')), btn('Inscrire à un cours', 'inscrireExt', `data-id="${id}"`, 'primaire') + btn('Modifier', 'formExt', `data-id="${id}"`)) +
+    `<div class="deux"><section class="carte"><h2>Coordonnées</h2><dl class="fiche">${dd('Cheval', p.chevalNom)}${dd('Téléphone', p.tel)}${dd('E-mail', p.email)}${dd('Adresse', [p.adresse, [p.cp, p.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${dd('Règlement habituel', p.reglement)}${dd('Notes', p.notes)}</dl></section>
+    <section class="carte"><header><h2>Cours à venir</h2>${btn('Inscrire', 'inscrireExt', `data-id="${id}"`, 'mini')}</header>${av.length ? `<ul class="liste">${av.map(ligne).join('')}</ul>` : '<p class="vide">Aucun cours à venir.</p>'}</section></div>
+    ${sectionCartesClient(p)}
+    ${pa.length ? `<section class="carte"><h2>Cours passés</h2><ul class="liste">${pa.map(ligne).join('')}</ul><p class="doux petit">Les cours « À facturer » s'ajoutent à sa facture quand vous facturez le cours (page Cours collectifs, « Cours passés à facturer »), puis lors de la facturation du mois.</p></section>` : ''}
+    <section class="carte"><h2>Factures</h2>${fa.length ? tableFactures(fa.map(f => ({ f, t: totaux(f) })), true) : '<p class="vide">Aucune facture pour ce cavalier.</p>'}</section>`;
+}
+
+A.formExt = d => {
+  const ex = d.id ? proprio(d.id) : null, p = ex || { categorie: 'exterieur', reglement: 'Chèque' };
+  const champs = [{ n: 'nom', label: 'Nom et prénom', req: true, val: p.nom }, { n: 'chevalNom', label: 'Son cheval', val: p.chevalNom, aide: 'Le nom du cheval avec lequel il vient en cours.' },
+    { n: 'tel', label: 'Téléphone', type: 'tel', val: p.tel }, { n: 'email', label: 'E-mail', type: 'email', val: p.email },
+    { n: 'adresse', label: 'Adresse', val: p.adresse, plein: true, aide: 'Utile pour les factures.' }, { n: 'cp', label: 'Code postal', val: p.cp }, { n: 'ville', label: 'Ville', val: p.ville },
+    { n: 'reglement', label: 'Règlement habituel', type: 'select', val: p.reglement || 'Chèque', options: MODES.map(m => [m, m]) },
+    { n: 'notes', label: 'Notes', type: 'textarea', val: p.notes, plein: true }];
+  if (ex) champs.push({ n: 'actif', label: 'Vient toujours en cours', type: 'checkbox', val: p.actif !== false, aide: 'Décochez pour ne plus le proposer dans les inscriptions. Sa fiche et ses factures sont gardées.' });
+  ouvrirForm({
+    titre: ex ? 'Modifier ' + p.nom : 'Nouveau cavalier extérieur', large: true, champs,
+    onOk: async v => {
+      if ((v.notes || '').length > 2000) throw new Error('Notes trop longues.');
+      const o = Object.assign({}, p, { categorie: 'exterieur' });
+      ['nom', 'chevalNom', 'tel', 'email', 'adresse', 'cp', 'ville', 'reglement', 'notes'].forEach(k => { if (k in v) o[k] = v[k] || ''; });
+      if (ex) o.actif = !!v.actif;
+      delete o.exemple; const nid = await sauver('proprietaires', o);
+      if (!ex) { ui.vue = 'exterieurs'; ui.proprio = nid; if (location.hash !== '#exterieurs') location.hash = 'exterieurs'; planRender(); }
+      toast(ex ? 'Fiche enregistrée.' : 'Cavalier extérieur ajouté. Inscrivez-le à un cours depuis sa fiche.');
+    },
+    supprimer: ex ? async () => {
+      if (S.factures.some(f => f.proprietaireId === p.id)) throw new Error('Ce cavalier a des factures : décochez plutôt « Vient toujours en cours ».');
+      if (S.cours.some(k => (k.inscrits || []).some(i => i.chevalId === 'ext:' + p.id))) throw new Error('Ce cavalier est inscrit à des cours : décochez plutôt « Vient toujours en cours ».');
+      if (cartesDuClient(p.id).length) throw new Error('Ce cavalier a une carte : supprimez-la d\'abord, ou décochez « Vient toujours en cours ».');
+      await effacer('proprietaires', p.id); ui.proprio = null;
+    } : null, texteSuppr: 'La fiche du cavalier sera supprimée.'
+  });
+};
+
+// Inscrire un cavalier extérieur depuis sa fiche : choix du cours à venir et du règlement
+A.inscrireExt = d => {
+  const p = proprio(d.id); if (!p) return;
+  const cid = 'ext:' + p.id, l = tri(S.cours.filter(k => k.date >= auj() && placesCours(k) > 0 && !(k.inscrits || []).some(i => i.chevalId === cid)), k => k.date + k.debut);
+  if (!l.length) { toast('Aucun cours à venir avec des places libres. Créez un cours depuis la page Cours collectifs.', 'crit'); return; }
+  const cartes = cartesDuClient(p.id, 'cours').filter(carteActive);
+  ouvrirForm({
+    titre: `Inscrire ${p.nom}`, ok: 'Inscrire', intro: `Avec ${p.chevalNom || 'son cheval'}.`,
+    champs: [{ n: 'coursId', label: 'Cours', type: 'select', req: true, plein: true, val: '', options: [['', '— choisir —']].concat(l.map(k => [k.id, `${JOURS[dt(k.date).getDay()]} ${fDate(k.date)} ${k.debut} · ${k.titre} (${pluriel(placesCours(k), 'place libre', 'places libres')}) · ${eur0(prixCours(k).prix)}`])) },
+      { n: 'regle', label: 'Règlement', type: 'select', plein: true, val: cartes.length ? 'carte:' + cartes[0].id : 'facture', options: cartes.map(c => ['carte:' + c.id, `${c.nom} : ${pluriel(resteCarte(c), 'séance restante', 'séances restantes')}`]).concat([['facture', "À l'unité, sur sa prochaine facture"], ['place', 'Payé sur place, sans facture']]) }],
+    onOk: async v => {
+      const r = String(v.regle || 'facture'), carteId = r.startsWith('carte:') ? r.slice(6) : '';
+      await inscrire(v.coursId, cid, p.id, carteId, r === 'place');
+      toast(carteId ? 'Inscription enregistrée : une séance est déduite de la carte.' : r === 'place' ? 'Inscription enregistrée : payé sur place.' : 'Inscription enregistrée : le cours sera facturé.');
+    }
+  });
+};
 
 // ================= Soins et santé =================
 VUES.soins = ['Soins et santé', function () {
