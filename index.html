@@ -342,7 +342,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 </div>
 <div id="modale" hidden></div>
 <div id="toasts" aria-live="polite"></div>
-<script>window.BALMON_VERSION = "2026-12-13T12:24";</script>
+<script>window.BALMON_VERSION = "2026-12-13T12:28";</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
@@ -3760,7 +3760,7 @@ A.autoriserPresta = d => {
 };
 
 // Généré par historique.py depuis historique-versions.json : ne pas modifier à la main
-const HISTORIQUE = [{"quand": "2026-11-30T16:34", "titre": "Mise en ligne de l'application", "details": ["L'application de gestion est publiée sur ecurie-de-balmon.github.io, avec ses données dans Firebase."]}, {"quand": "2026-11-30T20:01", "titre": "Pensionnaires", "details": ["Nouvelle catégorie Pensionnaires dans Clients : cheval monté, contrepartie, part des frais, cours."]}, {"quand": "2026-11-30T20:16", "titre": "Selleries", "details": ["Chaque propriétaire et pensionnaire est affecté à la sellerie 1 ou 2, avec la liste par sellerie.", "Le partage des frais n'est plus facturé par l'écurie."]}, {"quand": "2026-11-30T20:31", "titre": "Espace client", "details": ["Texte d'aperçu mis à jour."]}, {"quand": "2026-11-30T20:50", "titre": "Comptes clients", "details": ["Chaque propriétaire ou pensionnaire peut créer son compte et ouvrir son propre espace."]}, {"quand": "2026-11-30T21:01", "titre": "Écran de connexion", "details": ["Lisible quand le téléphone est en mode sombre."]}, {"quand": "2026-11-30T21:06", "titre": "Installer l'application", "details": ["Nouveau bouton « Installer l'application » sur l'écran de connexion et dans l'espace client."]}, {"quand": "2026-11-30T21:32", "titre": "Stocks et rations", "details": ["Stocks et rations ont leur propre menu."]}, {"quand": "2026-12-02T11:38", "titre": "Rentabilité, tâches et signalements", "details": ["Nouveau menu Rentabilité.", "Tâches de travaux et d'entretien.", "« Signaler un problème » avec photos dans l'espace client."]}, {"quand": "2026-12-03T15:08", "titre": "Prestataires", "details": ["Fiches des prestataires et heures réalisées, validées par l'écurie.", "Espace prestataire pour noter ses heures.", "Un même compte peut être client et prestataire."]}, {"quand": "2026-12-12T10:58", "titre": "Cartes de cours et forfaits travail", "details": ["Types de cartes dans Tarifs (nombre de séances, prix) et vente à un client, avec ajout possible à sa prochaine facture.", "Le client utilise ses séances depuis l'onglet Cartes de son espace ou en s'inscrivant à un cours collectif ; le compteur est visible des deux côtés.", "Forfait travail : le client choisit la date et le travail souhaité, la séance s'affiche dans le planning.", "Les soins demandés par les clients s'affichent dans le planning.", "Inscriptions aux cours collectifs protégées : un client ne peut inscrire ou désinscrire que ses propres chevaux."]}, {"quand": "2026-12-12T12:39", "titre": "Soins dans le planning", "details": ["Les soins enregistrés s'affichent dans le planning, à leur date."]}, {"quand": "2026-12-12T13:43", "titre": "Chevaux de l'écurie", "details": ["Case « Chevaux de l'écurie : ne pas facturer » sur la fiche propriétaire : pas de facture, pas de recette dans la rentabilité, badge « Écurie »."]}, {"quand": "2026-12-12T14:01", "titre": "Cours des prestataires", "details": ["Fiche prestataire : « Donne des cours à l'écurie », montant par séance, TVA et adresse.", "Onglet « Mes cours » : le prestataire note les cours qu'il donne à l'écurie.", "L'écurie ajuste le montant d'une séance si besoin et crée la facture du prestataire."]}, {"quand": "2026-12-12T14:20", "titre": "Historique des mises à jour ; participation aux installations des prestataires, sans validation", "details": ["Nouvelle carte « Historique des mises à jour » dans Réglages : chaque mise à jour avec sa date, son heure et le détail des changements.", "Cours des prestataires : « Participation aux installations » remplace « Montant facturé par l'écurie ».", "Les cours notés par un prestataire sont acquis sans validation ; l'écurie peut seulement en refuser un, avec un motif visible par le prestataire."]}, {"quand": "2026-12-12T14:30", "titre": "Historique : seule la dernière mise à jour s'affiche dans Réglages, sous la version de l'application", "details": ["L'encart « Dernière mise à jour » est placé tout en bas des Réglages, sous « Version de l'application », sur la même largeur.", "Il ne montre que le détail de la dernière mise à jour ; le bouton « Voir les mises à jour plus anciennes » ouvre la page Historique des mises à jour."]}, {"quand": "2026-12-12T19:12", "titre": "Nouveau : calendrier annuel des vaccins des chevaux présents, imprimable", "details": ["Soins et santé › « Calendrier des vaccins » : tous les chevaux présents (pas ceux sortis), mois par mois, avec les vaccins faits (jour, produit) et les rappels à faire ou en retard.", "Navigation d'une année à l'autre ; un clic sur une case ouvre le soin.", "Bouton « Imprimer » : PDF A4 paysage avec le tableau complet, prêt à imprimer."]}, {"quand": "2026-12-13T11:51", "titre": "Soins prévus : un soin peut être enregistré à l'avance et validé quand il est fait", "details": ["Case « Prévu, pas encore fait » dans le formulaire de soin : le soin s'affiche comme une échéance (Soins et santé, planning, calendrier des vaccins) sans compter comme réalisé ni entrer au registre sanitaire.", "Bouton « Fait » sur une échéance prévue : le soin est validé à la date du jour et le rappel suivant est programmé."]}, {"quand": "2026-12-13T12:24", "titre": "Planning des vaccins à imprimer sur une page", "details": ["Le bouton Imprimer du calendrier des vaccins produit un planning d'une saison, de septembre à août, sur une seule feuille A4 paysage, comme le planning papier", "Pour chaque cheval : nom, vaccin et date ; pastille pleine si fait, vide si prévu, rouge si en retard", "Mois de vermifuge en en-tête orange avec le jour", "Boutons ‹ et › pour choisir la saison à imprimer"]}];
+const HISTORIQUE = [{"quand": "2026-11-30T16:34", "titre": "Mise en ligne de l'application", "details": ["L'application de gestion est publiée sur ecurie-de-balmon.github.io, avec ses données dans Firebase."]}, {"quand": "2026-11-30T20:01", "titre": "Pensionnaires", "details": ["Nouvelle catégorie Pensionnaires dans Clients : cheval monté, contrepartie, part des frais, cours."]}, {"quand": "2026-11-30T20:16", "titre": "Selleries", "details": ["Chaque propriétaire et pensionnaire est affecté à la sellerie 1 ou 2, avec la liste par sellerie.", "Le partage des frais n'est plus facturé par l'écurie."]}, {"quand": "2026-11-30T20:31", "titre": "Espace client", "details": ["Texte d'aperçu mis à jour."]}, {"quand": "2026-11-30T20:50", "titre": "Comptes clients", "details": ["Chaque propriétaire ou pensionnaire peut créer son compte et ouvrir son propre espace."]}, {"quand": "2026-11-30T21:01", "titre": "Écran de connexion", "details": ["Lisible quand le téléphone est en mode sombre."]}, {"quand": "2026-11-30T21:06", "titre": "Installer l'application", "details": ["Nouveau bouton « Installer l'application » sur l'écran de connexion et dans l'espace client."]}, {"quand": "2026-11-30T21:32", "titre": "Stocks et rations", "details": ["Stocks et rations ont leur propre menu."]}, {"quand": "2026-12-02T11:38", "titre": "Rentabilité, tâches et signalements", "details": ["Nouveau menu Rentabilité.", "Tâches de travaux et d'entretien.", "« Signaler un problème » avec photos dans l'espace client."]}, {"quand": "2026-12-03T15:08", "titre": "Prestataires", "details": ["Fiches des prestataires et heures réalisées, validées par l'écurie.", "Espace prestataire pour noter ses heures.", "Un même compte peut être client et prestataire."]}, {"quand": "2026-12-12T10:58", "titre": "Cartes de cours et forfaits travail", "details": ["Types de cartes dans Tarifs (nombre de séances, prix) et vente à un client, avec ajout possible à sa prochaine facture.", "Le client utilise ses séances depuis l'onglet Cartes de son espace ou en s'inscrivant à un cours collectif ; le compteur est visible des deux côtés.", "Forfait travail : le client choisit la date et le travail souhaité, la séance s'affiche dans le planning.", "Les soins demandés par les clients s'affichent dans le planning.", "Inscriptions aux cours collectifs protégées : un client ne peut inscrire ou désinscrire que ses propres chevaux."]}, {"quand": "2026-12-12T12:39", "titre": "Soins dans le planning", "details": ["Les soins enregistrés s'affichent dans le planning, à leur date."]}, {"quand": "2026-12-12T13:43", "titre": "Chevaux de l'écurie", "details": ["Case « Chevaux de l'écurie : ne pas facturer » sur la fiche propriétaire : pas de facture, pas de recette dans la rentabilité, badge « Écurie »."]}, {"quand": "2026-12-12T14:01", "titre": "Cours des prestataires", "details": ["Fiche prestataire : « Donne des cours à l'écurie », montant par séance, TVA et adresse.", "Onglet « Mes cours » : le prestataire note les cours qu'il donne à l'écurie.", "L'écurie ajuste le montant d'une séance si besoin et crée la facture du prestataire."]}, {"quand": "2026-12-12T14:20", "titre": "Historique des mises à jour ; participation aux installations des prestataires, sans validation", "details": ["Nouvelle carte « Historique des mises à jour » dans Réglages : chaque mise à jour avec sa date, son heure et le détail des changements.", "Cours des prestataires : « Participation aux installations » remplace « Montant facturé par l'écurie ».", "Les cours notés par un prestataire sont acquis sans validation ; l'écurie peut seulement en refuser un, avec un motif visible par le prestataire."]}, {"quand": "2026-12-12T14:30", "titre": "Historique : seule la dernière mise à jour s'affiche dans Réglages, sous la version de l'application", "details": ["L'encart « Dernière mise à jour » est placé tout en bas des Réglages, sous « Version de l'application », sur la même largeur.", "Il ne montre que le détail de la dernière mise à jour ; le bouton « Voir les mises à jour plus anciennes » ouvre la page Historique des mises à jour."]}, {"quand": "2026-12-12T19:12", "titre": "Nouveau : calendrier annuel des vaccins des chevaux présents, imprimable", "details": ["Soins et santé › « Calendrier des vaccins » : tous les chevaux présents (pas ceux sortis), mois par mois, avec les vaccins faits (jour, produit) et les rappels à faire ou en retard.", "Navigation d'une année à l'autre ; un clic sur une case ouvre le soin.", "Bouton « Imprimer » : PDF A4 paysage avec le tableau complet, prêt à imprimer."]}, {"quand": "2026-12-13T11:51", "titre": "Soins prévus : un soin peut être enregistré à l'avance et validé quand il est fait", "details": ["Case « Prévu, pas encore fait » dans le formulaire de soin : le soin s'affiche comme une échéance (Soins et santé, planning, calendrier des vaccins) sans compter comme réalisé ni entrer au registre sanitaire.", "Bouton « Fait » sur une échéance prévue : le soin est validé à la date du jour et le rappel suivant est programmé."]}, {"quand": "2026-12-13T12:24", "titre": "Planning des vaccins à imprimer sur une page", "details": ["Le bouton Imprimer du calendrier des vaccins produit un planning d'une saison, de septembre à août, sur une seule feuille A4 paysage, comme le planning papier", "Pour chaque cheval : nom, vaccin et date ; pastille pleine si fait, vide si prévu, rouge si en retard", "Mois de vermifuge en en-tête orange avec le jour", "Boutons ‹ et › pour choisir la saison à imprimer"]}, {"quand": "2026-12-13T12:28", "titre": "Planning des vaccins plus élégant", "details": ["Planning imprimé redessiné : cartes arrondies par mois, bandeau aux couleurs de l'écurie, doré pour les mois de vermifuge", "Pour chaque cheval : nom, étiquette du vaccin (TG, TGR) et date, sans statut fait ou prévu"]}];
 
 // ================= Cartes de séances de cours et forfaits travail =================
 // Un type de carte (Tarifs) fixe le nombre de séances et le prix. Une carte vendue à un client (collection « cartes »)
@@ -4097,60 +4097,50 @@ A.saisonVac = d => { ui.saisonVac = (ui.saisonVac || saisonCourante()) + (+d.v);
 A.imprimerVaccins = () => action(async () => {
   const y = ui.saisonVac || saisonCourante(), mois = planningSaison(y), e = C().ecurie || {};
   const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
-  const G = 10, D = 287, colW = (D - G) / 6, txt = (s, x, yy, o) => doc.text(String(s), x, yy, o || {}), coul = couleurPDF();
-  const hTete = 17, haut0 = 19, hBloc = (196 - haut0 - 5) / 2, hCorps = hBloc - hTete;
+  const coul = couleurPDF(), clair = coul.map(v => Math.round(v + (255 - v) * .9)), ambre = [201, 138, 52];
+  const G = 10, D = 287, ec = 3, colW = (D - G - ec * 5) / 6, txt = (s, x, yy, o) => doc.text(String(s), x, yy, o || {});
+  const haut0 = 25, ecR = 5, hBloc = (199 - haut0 - ecR) / 2, hTete = 13, hCorps = hBloc - hTete, pad = 2.6;
   const dd = x => x.date.slice(8, 10) + '/' + x.date.slice(5, 7);
-  // Mise en page d'une entrée à la taille fs : 1 ligne « NOM TG · 01/09 », ou 2 lignes si trop large
-  const lignesEntree = (x, fs) => {
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(fs); const wn = doc.getTextWidth(x.nom + ' ');
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(fs * .82); const suite = (x.produit ? x.produit + '  ' : '') + dd(x), ws = doc.getTextWidth(suite);
-    return wn + ws + 4 <= colW - 4 ? 1 : 1 + (doc.splitTextToSize(x.nom, colW - 6).length > 1 ? 1 : 0) + 1;
-  };
-  const hl = fs => fs * .3528 * 1.32;
-  let fs = 11;
-  while (fs > 5.5 && mois.some(M => M.vac.reduce((h, x) => h + lignesEntree(x, fs) * hl(fs) + 0.6, 0) > hCorps - 5)) fs -= .25;
-  // titre
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(...coul); txt(`Planning des vaccins · ${libSaison(y)}`, G, 13);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); txt(`${e.nom || ''}${e.nom ? ' · ' : ''}imprimé le ${fDate(auj())}`, D, 13, { align: 'right' });
+  const hl = fs => fs * .3528 * 1.28;
+  // bloc de droite d'une entrée : étiquette du vaccin + date
+  const droite = (x, fs) => { doc.setFont('helvetica', 'bold'); doc.setFontSize(fs * .7); const wp = x.produit ? doc.getTextWidth(x.produit) + 2.4 : 0; doc.setFont('helvetica', 'normal'); doc.setFontSize(fs * .78); const wd = doc.getTextWidth(dd(x)); return { wp, wd, w: wp + (wp ? 1.6 : 0) + wd }; };
+  const nomLignes = (x, fs) => { const r = droite(x, fs); doc.setFont('helvetica', 'bold'); doc.setFontSize(fs); return doc.splitTextToSize(x.nom, colW - 2 * pad - r.w - 2); };
+  const hEntree = (x, fs) => nomLignes(x, fs).length * hl(fs) + 2.2;
+  let fs = 10.5;
+  while (fs > 5.5 && mois.some(M => M.vac.reduce((h, x) => h + hEntree(x, fs), 0) > hCorps - 4)) fs -= .25;
+  // en-tête de page
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor(...coul); txt('Planning des vaccins', G, 14);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(120, 120, 120); txt(`Saison ${libSaison(y)}`, G, 20.5);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...coul); txt(e.nom || '', D, 14, { align: 'right' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(140, 140, 140); txt(`Imprimé le ${fDate(auj())}`, D, 20.5, { align: 'right' });
   mois.forEach((M, k) => {
-    const x0 = G + colW * (k % 6), y0 = haut0 + (k < 6 ? 0 : hBloc + 5), cx = x0 + colW / 2, ver = M.vermif.length;
-    if (ver) { doc.setFillColor(232, 163, 72); doc.rect(x0, y0, colW, hTete, 'F'); }
-    doc.setDrawColor(40, 40, 40); doc.setLineWidth(.35); doc.rect(x0, y0, colW, hBloc); doc.line(x0, y0 + hTete, x0 + colW, y0 + hTete);
-    doc.setTextColor(25, 25, 25); doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
-    const titre = MOIS_LONGS[M.m] + (M.m === 8 || M.m === 0 ? ' ' + M.an : '');
-    txt(titre, cx, y0 + (ver ? 8 : 10.5), { align: 'center' });
-    if (ver) {
-      const t = 'VERMIFUGE = le ' + M.vermif.join(', ');
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); const w = doc.getTextWidth(t) + 3;
-      doc.setFillColor(96, 160, 200); doc.rect(cx - w / 2, y0 + 10.3, w, 4.6, 'F'); doc.setTextColor(20, 30, 50); txt(t, cx, y0 + 13.8, { align: 'center' });
-    }
-    let yy = y0 + hTete + 2 + hl(fs);
-    M.vac.forEach(x => {
-      const n = lignesEntree(x, fs), couleur = x.fait ? [30, 30, 30] : x.retard ? [176, 40, 40] : [30, 30, 30];
-      const suite = (x.produit ? x.produit + '  ' : '') + dd(x);
-      const pastille = (px, py) => { const r = fs * .14; doc.setLineWidth(.3); if (x.fait) { doc.setFillColor(40, 120, 70); doc.setDrawColor(40, 120, 70); doc.circle(px, py, r, 'FD'); } else { doc.setDrawColor(...(x.retard ? [176, 40, 40] : [150, 100, 20])); doc.circle(px, py, r, 'S'); } };
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(fs);
-      if (n === 1) {
-        const wn = doc.getTextWidth(x.nom + ' '); doc.setFont('helvetica', 'normal'); doc.setFontSize(fs * .82); const ws = doc.getTextWidth(suite);
-        const x1 = cx - (wn + ws) / 2 + 2;
-        pastille(x1 - 2.6, yy - fs * .12);
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(fs); doc.setTextColor(...couleur); txt(x.nom, x1, yy);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(fs * .82); doc.setTextColor(70, 70, 70); txt(suite, x1 + wn, yy);
-        yy += hl(fs);
-      } else {
-        const L = doc.splitTextToSize(x.nom, colW - 6); doc.setTextColor(...couleur);
-        L.forEach((l, i) => { if (!i) pastille(cx - doc.getTextWidth(l) / 2 - 2.4, yy - fs * .12); txt(l, cx, yy, { align: 'center' }); yy += hl(fs); });
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(fs * .82); doc.setTextColor(70, 70, 70); txt(suite, cx, yy - hl(fs) * .15, { align: 'center' }); yy += hl(fs) * .85;
+    const x0 = G + (colW + ec) * (k % 6), y0 = haut0 + (k < 6 ? 0 : hBloc + ecR), cx = x0 + colW / 2, ver = M.vermif.length, fond = ver ? ambre : coul;
+    // carte du mois : fond clair, bandeau arrondi en haut
+    doc.setFillColor(...clair.map(v => Math.min(255, v + 4))); doc.setDrawColor(...clair.map(v => v - 22)); doc.setLineWidth(.25); doc.roundedRect(x0, y0, colW, hBloc, 2.5, 2.5, 'FD');
+    doc.setFillColor(...fond); doc.roundedRect(x0, y0, colW, hTete, 2.5, 2.5, 'F'); doc.rect(x0, y0 + hTete - 3, colW, 3, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5);
+    const sous = [M.m === 8 || M.m === 0 ? String(M.an) : '', ver ? 'Vermifuge le ' + M.vermif.join(', ') : ''].filter(Boolean).join(' · ');
+    doc.setCharSpace(.35); txt(MOIS_LONGS[M.m], cx, y0 + (sous ? 6 : 8.2), { align: 'center' }); doc.setCharSpace(0);
+    if (sous) { doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); txt(sous, cx, y0 + 10.4, { align: 'center' }); }
+    let yy = y0 + hTete + 2.2;
+    if (!M.vac.length) { doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...clair.map(v => v - 60)); txt('—', cx, y0 + hTete + hCorps / 2, { align: 'center' }); return; }
+    M.vac.forEach((x, j) => {
+      const L = nomLignes(x, fs), r = droite(x, fs), base = yy + hl(fs) * .78 + .4;
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(fs); doc.setTextColor(35, 35, 35);
+      L.forEach((l, i) => txt(l, x0 + pad, base + i * hl(fs)));
+      const xd = x0 + colW - pad;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(fs * .78); doc.setTextColor(125, 125, 125); txt(dd(x), xd, base, { align: 'right' });
+      if (x.produit) {
+        const xp = xd - r.wd - 1.6 - r.wp, hp = fs * .3528 * .95;
+        doc.setFillColor(...(ver ? ambre : coul)); doc.roundedRect(xp, base - hp * .78, r.wp, hp, hp / 2, hp / 2, 'F');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(fs * .7); doc.setTextColor(255, 255, 255); txt(x.produit, xp + r.wp / 2, base - hp * .78 + hp * .72, { align: 'center' });
       }
-      yy += .6;
+      yy += hEntree(x, fs);
+      if (j < M.vac.length - 1) { doc.setDrawColor(...clair.map(v => v - 28)); doc.setLineWidth(.15); doc.setLineDashPattern([.6, .8], 0); doc.line(x0 + pad, yy - 1.1, x0 + colW - pad, yy - 1.1); doc.setLineDashPattern([], 0); }
     });
   });
-  // légende
-  doc.setFontSize(8); doc.setTextColor(90, 90, 90); doc.setFont('helvetica', 'normal');
-  const yl = 203; doc.setFillColor(40, 120, 70); doc.setDrawColor(40, 120, 70); doc.circle(G + 1.2, yl - 1, 1.1, 'FD'); txt('vaccin fait', G + 3.5, yl);
-  doc.setDrawColor(150, 100, 20); doc.circle(G + 25, yl - 1, 1.1, 'S'); txt('vaccin prévu ou rappel', G + 27.3, yl);
-  doc.setDrawColor(176, 40, 40); doc.circle(G + 66, yl - 1, 1.1, 'S'); doc.setTextColor(176, 40, 40); txt('en retard', G + 68.3, yl);
-  doc.setTextColor(90, 90, 90); txt('jj/mm = date du vaccin · en-tête orange = mois de vermifuge', G + 88, yl);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(150, 150, 150);
+  txt('Date au format jour/mois · en-tête doré : mois de vermifuge', (G + D) / 2, 204.5, { align: 'center' });
   telecharger(`Planning-vaccins-${y}-${y + 1}.pdf`, doc.output('blob'));
   toast('Planning prêt : ouvrez le PDF pour l\'imprimer.');
 });
