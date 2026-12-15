@@ -324,6 +324,82 @@ fieldset.champ{border:0;padding:0;margin:0}
 }
 @media (prefers-reduced-motion:no-preference){.toast{animation:monte .18s ease-out}}
 @keyframes monte{from{transform:translateY(8px);opacity:.4}}
+
+/* ===== Espace client : dispositions (app21.js) ===== */
+.ec{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.ec-avec-barre{padding-bottom:96px}
+.ec-gestion{display:flex;flex-direction:column;gap:8px}
+.ec-gestion .actions{align-items:center}
+.ec-entete{display:flex;align-items:flex-end;gap:12px;padding-top:6px}
+.ec-titres{flex:1;min-width:0}
+.ec-entete h1{margin:2px 0 0;font-family:var(--titre);font-weight:var(--titre-poids);font-size:30px;line-height:1.1}
+.ec-logo{height:44px;max-width:110px;object-fit:contain}
+.ec-retour{display:inline-flex;align-items:center;gap:4px;align-self:center;background:none;border:0;color:var(--vert);font-weight:600;padding:10px 6px 10px 0;cursor:pointer;font:inherit;font-weight:600}
+.ec-corps{display:flex;flex-direction:column;gap:14px}
+.ec-corps>.carte,.ec-corps>section{margin:0}
+.ec-corps>*{align-self:stretch;min-width:0}
+.ec-sur{display:block}.ec-sur::first-letter{text-transform:uppercase}
+.ec-surtitre{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--encre2)}
+.ec-prochain{display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;font:inherit;color:inherit;cursor:pointer;border-radius:16px}
+button.ec-prochain{border:1px solid var(--trait);background:var(--carte);padding:16px 18px}
+.ec-ligne-haut{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ec-gros{font-family:var(--titre);font-weight:var(--titre-poids);font-size:21px;line-height:1.2;margin-top:4px}
+.ec-deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ec-grand{min-height:56px;display:flex!important;align-items:center;justify-content:center;gap:8px;font-size:15px;border-radius:14px!important}
+.ec-liste{display:flex;flex-direction:column}
+.ec-liste h2{margin:0 0 4px}
+.ec-ev{display:flex;align-items:center;gap:12px;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--trait);width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:56px}
+.ec-ev:last-child{border-bottom:0}
+.ec-ev-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.ec-ic,.ec-rond{width:40px;height:40px;border-radius:12px;background:var(--ok-fond);color:var(--vert);display:flex;align-items:center;justify-content:center;flex:none}
+.ec-groupe{margin:6px 0 -6px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--encre2)}
+.ec-carrousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.ec-cheval{flex:0 0 min(280px,78%);scroll-snap-align:start;background:var(--carte);border:1px solid var(--trait);border-radius:20px;overflow:hidden}
+.ec-carrousel .ec-cheval:only-child{flex-basis:100%}
+.ec-photo{position:relative;height:150px;background:linear-gradient(135deg,#5b7a68,#2e5a44);display:flex;align-items:center;justify-content:center}
+.ec-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.ec-initiale{font-family:var(--titre);font-size:64px;color:rgba(255,255,255,.85)}
+.ec-photo-btn{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}
+.ec-cache{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.ec-cheval-c{padding:12px 14px 14px;display:flex;flex-direction:column;gap:2px}
+.ec-nom{font-family:var(--titre);font-weight:var(--titre-poids);font-size:20px}
+.ec-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ec-raccourcis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ec-raccourci{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;color:var(--vert);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 0}
+.ec-raccourci .ec-rond{width:58px;height:58px;border-radius:18px;background:var(--carte);border:1px solid var(--trait)}
+.ec-tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ec-tuile{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;background:var(--carte);border:1px solid var(--trait);border-radius:18px;padding:16px;min-height:118px;font:inherit;color:var(--encre);cursor:pointer}
+.ec-tuile b{display:block;font-size:16px}
+.ec-tuile .petit{display:block;color:var(--encre2);margin-top:2px}
+.ec-tuile.fort{background:var(--bouton);color:var(--bouton-encre);border-color:var(--bouton)}
+.ec-tuile.fort .petit{color:inherit;opacity:.8}
+.ec-tuile.fort .ec-rond{background:rgba(255,255,255,.16);color:inherit}
+.ec-liens{display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
+.ec-liens .lien{display:inline-flex;align-items:center;gap:6px;padding:8px}
+.ec-fab{position:fixed;right:20px;bottom:104px;z-index:30;display:inline-flex;align-items:center;gap:8px;height:56px;padding:0 20px;border:0;border-radius:28px;background:var(--bouton);color:var(--bouton-encre);font:inherit;font-weight:600;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+.ec-barre{position:sticky;bottom:0;z-index:20;display:flex;background:var(--carte);border-top:1px solid var(--trait);padding:6px 4px calc(6px + env(safe-area-inset-bottom));margin:0 -12px}
+body.client .ec-barre{position:fixed;left:0;right:0;margin:0}
+.ec-barre button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--encre2);font:inherit;font-size:11.5px;font-weight:500;cursor:pointer;padding:2px 0;min-height:52px}
+.ec-pastille{width:60px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center}
+.ec-barre button[aria-current="page"]{color:var(--vert);font-weight:700}
+.ec-barre button[aria-current="page"] .ec-pastille{background:var(--ok-fond)}
+.ec-dispos{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.ec-dispo{display:flex;align-items:center;gap:14px;text-align:left;background:var(--creux);border:2px solid transparent;border-radius:14px;padding:12px;font:inherit;color:inherit;cursor:pointer}
+.ec-dispo.choisie{border-color:var(--vert);background:var(--carte)}
+.ec-dispo>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}
+.ec-mini{flex:none;width:44px;height:78px;border-radius:9px;border:2px solid var(--encre2);position:relative;overflow:hidden;background:var(--carte)}
+.ec-mini i{position:absolute;background:var(--encre2);opacity:.45;border-radius:2px}
+.ec-mini i:nth-child(1){left:5px;right:5px;top:6px;height:7px}
+.ec-mini i:nth-child(2){left:5px;right:5px;top:17px;height:18px}
+.ec-mini i:nth-child(3){left:5px;right:5px;top:39px;height:10px}
+.ec-mini i:nth-child(4){left:0;right:0;bottom:0;height:9px;border-radius:0}
+.ec-mini-tuiles i:nth-child(2){right:22px;height:16px}.ec-mini-tuiles i:nth-child(3){left:22px;top:17px;height:16px}.ec-mini-tuiles i:nth-child(4){left:5px;right:22px;bottom:auto;top:37px;height:16px;border-radius:2px}
+.ec-mini-mixte i:nth-child(2),.ec-mini-chevaux i:nth-child(2){height:24px;background:var(--vert);opacity:.6}
+.ec-mini-fil i:nth-child(2){height:6px}.ec-mini-fil i:nth-child(3){top:27px;height:6px}
+.ec-mini-haut i:nth-child(4){top:16px;bottom:auto;height:4px}
+.ec-mini-chevaux i:nth-child(4){height:9px}
+body.client:has(.ec-barre) #toasts{bottom:calc(96px + env(safe-area-inset-bottom))}
+@media (max-width:480px){.ec-entete h1{font-size:27px}.ec-tuile{min-height:108px;padding:14px}}
 </style>
 <meta name="theme-color" content="#183d2c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -342,7 +418,7 @@ fieldset.champ{border:0;padding:0;margin:0}
 </div>
 <div id="modale" hidden></div>
 <div id="toasts" aria-live="polite"></div>
-<script>window.BALMON_VERSION = "2026-12-15T21:58";</script>
+<script>window.BALMON_VERSION = "2026-12-15T22:22";</script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
@@ -986,7 +1062,7 @@ COLS.forEach(c => { S[c] = []; });
 const ui = {
   vue: 'tableau-de-bord', cheval: null, proprio: null, qChevaux: '', fPension: '', fStatut: 'presents', qProprios: '', qPens: '', qExt: '', sellerie: '', ongletTaches: 'travaux', tachesFaites: '', simu: null, presta: null, prestaVu: null, moisHeures: '',
   periode: auj().slice(0, 7), fFact: 'toutes', ongletSoins: 'echeances', fSoin: '', semaine: lundi(auj()), ongletReg: 'mouvements',
-  jour: auj(), jourClient: auj(), client: null, ongletClient: 'reserver', modeClient: false,
+  jour: auj(), jourClient: auj(), client: null, ongletClient: 'accueil', modeClient: false,
   menus: {}, dernier: {}, planEdition: false, planNiveau: null, planVue: {}, calques: { limites: true, parcelles: false, zones: true, camera: true, eau: true, reseau: true, securite: true }
 };
 let db = null;
@@ -1848,6 +1924,9 @@ VUES['espace-client'] = ['Espace client', function () {
   if ((ui.ongletClient === 'heures' || ui.ongletClient === 'mescours') && !pidH) ui.ongletClient = 'reserver';
   if (ui.ongletClient === 'mescours' && !reglagesCours(presta(pidH)).cours) ui.ongletClient = 'heures';
   if (ui.ongletClient === 'cameras' && !camerasVisibles(p.id).length) ui.ongletClient = 'reserver';
+  const dispo = dispoClient(p);
+  if (!ui.ongletClient || !ONGLETS_CLIENT.includes(ui.ongletClient)) ui.ongletClient = dispo === 'haut' ? 'reserver' : 'accueil';
+  if (dispo === 'haut' && (ui.ongletClient === 'accueil' || ui.ongletClient === 'plus')) ui.ongletClient = 'reserver';
   const o = ui.ongletClient;
   const ong = (k, t) => `<button type="button" role="tab" aria-selected="${o === k}" data-a="onglet" data-k="ongletClient" data-v="${k}">${t}</button>`;
   let corps = '';
@@ -1873,6 +1952,12 @@ VUES['espace-client'] = ['Espace client', function () {
     corps = heuresPresta(pidH);
   } else if (o === 'signaler') {
     corps = signalerClient(p);
+  } else if (o === 'accueil') {
+    corps = accueilClient(p, chx, dispo);
+  } else if (o === 'plus') {
+    corps = plusClient(p, pidH, dispo);
+  } else if (o === 'affichage') {
+    corps = affichageClient(p);
   } else if (o === 'coord') {
     corps = coordClient(p);
   } else if (o === 'appli') {
@@ -1881,10 +1966,14 @@ VUES['espace-client'] = ['Espace client', function () {
     const cams = camerasVisibles(p.id);
     corps = `<section class="carte"><h2>Caméras</h2>${cams.length ? `<ul class="liste">${cams.map(k => `<li><div><b>${esc(k.nom)}</b> · ${esc(k.zone)}</div>${lienSur(k.lien) ? `<a class="btn mini" href="${esc(k.lien)}" target="_blank" rel="noopener">Voir le direct</a>` : pill('Lien à venir')}</li>`).join('')}</ul>` : "<p class=\"vide\">Aucune caméra n'est ouverte aux propriétaires pour le moment.</p>"}</section>`;
   }
+  if (dispo !== 'haut') {
+    const gestion = CLIENT() ? '' : `<div class="ec-gestion">${ui.modeClient ? '' : limite}<div class="actions"><span class="doux petit">Aperçu de l'espace de <b>${esc(p.nom)}</b></span>${btn('Changer de client', 'choisirClient', 'data-id=""', 'mini')}${btn(ui.modeClient ? 'Revenir à la gestion' : 'Affichage client seul', 'modeClient', '', 'mini')}</div></div>`;
+    return coqueClient(p, chx, o, corps, pidH, gestion);
+  }
   return (ui.modeClient && logoURL() ? `<img class="logo-f" src="${logoURL()}" alt="${esc(C().ecurie.nom)}">` : '') + entete('Espace de ' + p.nom, `${estPens(p) ? (chx.length ? 'Monte ' + chx.map(c => esc(c.nom) + (proprio(c.proprietaireId) ? ` (${esc(nomProprio(c.proprietaireId))})` : '')).join(', ') : 'Aucun cheval monté en ce moment') : chx.length ? chx.map(c => esc(c.nom)).join(', ') : 'Aucun cheval en pension'}${p.codeSellerie ? ` · <span class="sellerie-code">${esc(p.sellerie || 'Sellerie')}, code <b class="num">${esc(p.codeSellerie)}</b></span>` : ''}`, (CLIENT() ? btnInstall() + btn('Se déconnecter', 'deconnexionClient') : btn('Changer de client', 'choisirClient', 'data-id=""') + btn(ui.modeClient ? 'Revenir à la gestion' : 'Affichage client seul', 'modeClient'))) + (ui.modeClient ? '' : limite) +
-    `<div class="onglets" role="tablist">${ong('reserver', 'Réserver')}${ong('cours', 'Cours collectifs')}${ong('soins', 'Soins')}${ong('factures', 'Factures')}${ong('cartes', 'Cartes')}${pidH ? ong('heures', 'Mes heures') : ''}${pidH && reglagesCours(presta(pidH)).cours ? ong('mescours', 'Mes cours') : ''}${ong('signaler', 'Signaler un problème')}${camerasVisibles(p.id).length ? ong('cameras', 'Caméras') : ''}${ong('coord', 'Mes coordonnées')}${ong('appli', 'Application')}</div>${corps}`;
+    `<div class="onglets" role="tablist">${ong('reserver', 'Réserver')}${ong('cours', 'Cours collectifs')}${ong('soins', 'Soins')}${ong('factures', 'Factures')}${ong('cartes', 'Cartes')}${pidH ? ong('heures', 'Mes heures') : ''}${pidH && reglagesCours(presta(pidH)).cours ? ong('mescours', 'Mes cours') : ''}${ong('signaler', 'Signaler un problème')}${camerasVisibles(p.id).length ? ong('cameras', 'Caméras') : ''}${ong('coord', 'Mes coordonnées')}${ong('affichage', 'Affichage')}${ong('appli', 'Application')}</div>${corps}`;
 }];
-A.choisirClient = d => { ui.client = d.id || null; ui.prestaVu = null; if (!d.id) ui.modeClient = false; planRender(); };
+A.choisirClient = d => { ui.client = d.id || null; ui.prestaVu = null; ui.ongletClient = 'accueil'; if (!d.id) ui.modeClient = false; planRender(); };
 A.modeClient = () => { ui.modeClient = !ui.modeClient; planRender(); };
 
 // ================= Caméras =================
@@ -3181,11 +3270,11 @@ A.voirSellerie = d => { if (formCourant) fermerForm(); ui.sellerie = d.v; locati
 // et recopie dans config/public la partie des réglages utile aux clients (sans les charges ni les prix du marché).
 const CLIENT = () => NUAGE && window.claude.etat().role === 'client';
 const monClient = () => NUAGE ? window.claude.etat().clientId || '' : '';
-const ONGLETS_CLIENT = ['reserver', 'cours', 'soins', 'factures', 'cartes', 'heures', 'mescours', 'signaler', 'cameras', 'coord', 'appli'];
+const ONGLETS_CLIENT = ['accueil', 'reserver', 'cours', 'soins', 'factures', 'cartes', 'heures', 'mescours', 'signaler', 'cameras', 'coord', 'affichage', 'plus', 'appli'];
 
 async function demarrerClient(minuterie) {
   const cid = monClient(), pid = monPresta(), attendus = ['config'].concat(cid ? ['moi', 'chevaux', 'soins', 'demandes', 'factures', 'reservations', 'cours', 'cameras', 'signalements', 'cartes'] : [], pid ? ['heures', 'seancesPresta', 'facturesPresta'] : []);
-  ui.vue = 'espace-client'; ui.client = cid; ui.modeClient = true; if (!ONGLETS_CLIENT.includes(ui.ongletClient)) ui.ongletClient = 'reserver';
+  ui.vue = 'espace-client'; ui.client = cid; ui.modeClient = true; if (!ONGLETS_CLIENT.includes(ui.ongletClient)) ui.ongletClient = 'accueil';
   if (!cid && ui.ongletClient !== 'appli') ui.ongletClient = 'heures'; // prestataire qui n'est pas client : seulement ses heures
   S.plan = null;
   const recu = k => { S.recu[k] = true; if (!S.pret && attendus.every(x => S.recu[x])) { S.pret = true; clearTimeout(minuterie); } planRender(); };
@@ -3793,7 +3882,7 @@ A.autoriserPresta = d => {
 };
 
 // Généré par historique.py depuis historique-versions.json : ne pas modifier à la main
-const HISTORIQUE = [{"quand": "2026-11-30T16:34", "titre": "Mise en ligne de l'application", "details": ["L'application de gestion est publiée sur ecurie-de-balmon.github.io, avec ses données dans Firebase."]}, {"quand": "2026-11-30T20:01", "titre": "Pensionnaires", "details": ["Nouvelle catégorie Pensionnaires dans Clients : cheval monté, contrepartie, part des frais, cours."]}, {"quand": "2026-11-30T20:16", "titre": "Selleries", "details": ["Chaque propriétaire et pensionnaire est affecté à la sellerie 1 ou 2, avec la liste par sellerie.", "Le partage des frais n'est plus facturé par l'écurie."]}, {"quand": "2026-11-30T20:31", "titre": "Espace client", "details": ["Texte d'aperçu mis à jour."]}, {"quand": "2026-11-30T20:50", "titre": "Comptes clients", "details": ["Chaque propriétaire ou pensionnaire peut créer son compte et ouvrir son propre espace."]}, {"quand": "2026-11-30T21:01", "titre": "Écran de connexion", "details": ["Lisible quand le téléphone est en mode sombre."]}, {"quand": "2026-11-30T21:06", "titre": "Installer l'application", "details": ["Nouveau bouton « Installer l'application » sur l'écran de connexion et dans l'espace client."]}, {"quand": "2026-11-30T21:32", "titre": "Stocks et rations", "details": ["Stocks et rations ont leur propre menu."]}, {"quand": "2026-12-02T11:38", "titre": "Rentabilité, tâches et signalements", "details": ["Nouveau menu Rentabilité.", "Tâches de travaux et d'entretien.", "« Signaler un problème » avec photos dans l'espace client."]}, {"quand": "2026-12-03T15:08", "titre": "Prestataires", "details": ["Fiches des prestataires et heures réalisées, validées par l'écurie.", "Espace prestataire pour noter ses heures.", "Un même compte peut être client et prestataire."]}, {"quand": "2026-12-12T10:58", "titre": "Cartes de cours et forfaits travail", "details": ["Types de cartes dans Tarifs (nombre de séances, prix) et vente à un client, avec ajout possible à sa prochaine facture.", "Le client utilise ses séances depuis l'onglet Cartes de son espace ou en s'inscrivant à un cours collectif ; le compteur est visible des deux côtés.", "Forfait travail : le client choisit la date et le travail souhaité, la séance s'affiche dans le planning.", "Les soins demandés par les clients s'affichent dans le planning.", "Inscriptions aux cours collectifs protégées : un client ne peut inscrire ou désinscrire que ses propres chevaux."]}, {"quand": "2026-12-12T12:39", "titre": "Soins dans le planning", "details": ["Les soins enregistrés s'affichent dans le planning, à leur date."]}, {"quand": "2026-12-12T13:43", "titre": "Chevaux de l'écurie", "details": ["Case « Chevaux de l'écurie : ne pas facturer » sur la fiche propriétaire : pas de facture, pas de recette dans la rentabilité, badge « Écurie »."]}, {"quand": "2026-12-12T14:01", "titre": "Cours des prestataires", "details": ["Fiche prestataire : « Donne des cours à l'écurie », montant par séance, TVA et adresse.", "Onglet « Mes cours » : le prestataire note les cours qu'il donne à l'écurie.", "L'écurie ajuste le montant d'une séance si besoin et crée la facture du prestataire."]}, {"quand": "2026-12-12T14:20", "titre": "Historique des mises à jour ; participation aux installations des prestataires, sans validation", "details": ["Nouvelle carte « Historique des mises à jour » dans Réglages : chaque mise à jour avec sa date, son heure et le détail des changements.", "Cours des prestataires : « Participation aux installations » remplace « Montant facturé par l'écurie ».", "Les cours notés par un prestataire sont acquis sans validation ; l'écurie peut seulement en refuser un, avec un motif visible par le prestataire."]}, {"quand": "2026-12-12T14:30", "titre": "Historique : seule la dernière mise à jour s'affiche dans Réglages, sous la version de l'application", "details": ["L'encart « Dernière mise à jour » est placé tout en bas des Réglages, sous « Version de l'application », sur la même largeur.", "Il ne montre que le détail de la dernière mise à jour ; le bouton « Voir les mises à jour plus anciennes » ouvre la page Historique des mises à jour."]}, {"quand": "2026-12-12T19:12", "titre": "Nouveau : calendrier annuel des vaccins des chevaux présents, imprimable", "details": ["Soins et santé › « Calendrier des vaccins » : tous les chevaux présents (pas ceux sortis), mois par mois, avec les vaccins faits (jour, produit) et les rappels à faire ou en retard.", "Navigation d'une année à l'autre ; un clic sur une case ouvre le soin.", "Bouton « Imprimer » : PDF A4 paysage avec le tableau complet, prêt à imprimer."]}, {"quand": "2026-12-13T11:51", "titre": "Soins prévus : un soin peut être enregistré à l'avance et validé quand il est fait", "details": ["Case « Prévu, pas encore fait » dans le formulaire de soin : le soin s'affiche comme une échéance (Soins et santé, planning, calendrier des vaccins) sans compter comme réalisé ni entrer au registre sanitaire.", "Bouton « Fait » sur une échéance prévue : le soin est validé à la date du jour et le rappel suivant est programmé."]}, {"quand": "2026-12-13T12:24", "titre": "Planning des vaccins à imprimer sur une page", "details": ["Le bouton Imprimer du calendrier des vaccins produit un planning d'une saison, de septembre à août, sur une seule feuille A4 paysage, comme le planning papier", "Pour chaque cheval : nom, vaccin et date ; pastille pleine si fait, vide si prévu, rouge si en retard", "Mois de vermifuge en en-tête orange avec le jour", "Boutons ‹ et › pour choisir la saison à imprimer"]}, {"quand": "2026-12-13T12:28", "titre": "Planning des vaccins plus élégant", "details": ["Planning imprimé redessiné : cartes arrondies par mois, bandeau aux couleurs de l'écurie, doré pour les mois de vermifuge", "Pour chaque cheval : nom, étiquette du vaccin (TG, TGR) et date, sans statut fait ou prévu"]}, {"quand": "2026-12-13T12:52", "titre": "Planning des vaccins : couleurs et vermifuge de l'écurie", "details": ["Le planning à imprimer garde toujours le vert et le doré, quelle que soit la palette de l'application", "Nouveau bouton « Vermifuge de l'écurie » dans le calendrier des vaccins : jour et mois du vermifuge collectif (par défaut novembre, février et mai, le 15)", "Les mois de vermifuge s'affichent en doré avec « Vermifuge le 15 »"]}, {"quand": "2026-12-13T12:53", "titre": "Planning des vaccins : TG et TGR en couleurs différentes", "details": ["Sur le planning à imprimer, les étiquettes TG sont en bleu et TGR en bordeaux, avec une légende en bas de page"]}, {"quand": "2026-12-13T17:15", "titre": "Hébergement : box de la partie haute et de la partie basse", "details": ["Les box sont séparés en deux cartes : partie haute et partie basse", "Bouton « Répartir haut / bas » pour cocher d'un coup les box de la partie haute", "La partie se règle aussi box par box, en cliquant sur son nom"]}, {"quand": "2026-12-13T17:25", "titre": "Nouveau menu Prestations", "details": ["Réservations, cours collectifs, cartes et forfaits sont regroupés dans un menu Prestations", "Le menu Clients garde les propriétaires, les pensionnaires, les selleries et l'espace client", "Hébergement : le bouton « Répartir haut / bas » est retiré ; la partie d'un box se règle en cliquant sur son nom"]}, {"quand": "2026-12-13T17:36", "titre": "Cavaliers extérieurs", "details": ["Nouvelle page Cavaliers extérieurs dans le menu Prestations : fiche avec coordonnées et nom de son cheval", "Inscription aux cours depuis sa fiche ou depuis le cours, réglée avec sa carte, à l'unité sur facture ou payée sur place", "Les cours à l'unité s'ajoutent à sa facture comme pour les propriétaires", "Dans un cours, l'écurie ne voit que les cartes du cavalier choisi"]}, {"quand": "2026-12-13T17:47", "titre": "Cavaliers extérieurs dans le menu Clients", "details": ["La page Cavaliers extérieurs passe du menu Prestations au menu Clients, après les pensionnaires"]}, {"quand": "2026-12-15T21:30", "titre": "Coordonnées : demande de modification par le client", "details": ["Nouvel onglet « Mes coordonnées » dans l'espace client : le client demande à changer son e-mail, son téléphone ou son adresse", "La demande apparaît dans « À traiter » et en tête de sa fiche : l'écurie la valide ou la refuse", "Le client voit si sa demande est en attente, validée ou refusée, et peut l'annuler", "Règles de sécurité : le client ne peut rien changer d'autre sur sa fiche (à republier dans la console Firebase)"]}, {"quand": "2026-12-15T21:37", "titre": "Aperçu de l'espace client : texte à jour", "details": ["Le bandeau de l'aperçu de l'espace client prévient que les actions faites dans l'aperçu sont réellement enregistrées pour le client"]}, {"quand": "2026-12-15T21:44", "titre": "Espace client : compte sans fiche", "details": ["Un client dont le compte n'est relié à aucune fiche (ou dont la fiche a été supprimée) voit un message clair et peut se déconnecter, au lieu d'un écran vide"]}, {"quand": "2026-12-15T21:50", "titre": "Accès : changer la fiche d'un compte client", "details": ["Réglages, Personnes autorisées : bouton « Changer de fiche » pour relier un compte client à une autre fiche", "Mention « Fiche introuvable » quand la fiche d'un compte client a été supprimée"]}, {"quand": "2026-12-15T21:58", "titre": "Espace client : onglet Caméras masqué", "details": ["L'onglet Caméras n'apparaît plus dans l'espace client tant qu'aucune caméra n'est ouverte à ce client"]}];
+const HISTORIQUE = [{"quand": "2026-11-30T16:34", "titre": "Mise en ligne de l'application", "details": ["L'application de gestion est publiée sur ecurie-de-balmon.github.io, avec ses données dans Firebase."]}, {"quand": "2026-11-30T20:01", "titre": "Pensionnaires", "details": ["Nouvelle catégorie Pensionnaires dans Clients : cheval monté, contrepartie, part des frais, cours."]}, {"quand": "2026-11-30T20:16", "titre": "Selleries", "details": ["Chaque propriétaire et pensionnaire est affecté à la sellerie 1 ou 2, avec la liste par sellerie.", "Le partage des frais n'est plus facturé par l'écurie."]}, {"quand": "2026-11-30T20:31", "titre": "Espace client", "details": ["Texte d'aperçu mis à jour."]}, {"quand": "2026-11-30T20:50", "titre": "Comptes clients", "details": ["Chaque propriétaire ou pensionnaire peut créer son compte et ouvrir son propre espace."]}, {"quand": "2026-11-30T21:01", "titre": "Écran de connexion", "details": ["Lisible quand le téléphone est en mode sombre."]}, {"quand": "2026-11-30T21:06", "titre": "Installer l'application", "details": ["Nouveau bouton « Installer l'application » sur l'écran de connexion et dans l'espace client."]}, {"quand": "2026-11-30T21:32", "titre": "Stocks et rations", "details": ["Stocks et rations ont leur propre menu."]}, {"quand": "2026-12-02T11:38", "titre": "Rentabilité, tâches et signalements", "details": ["Nouveau menu Rentabilité.", "Tâches de travaux et d'entretien.", "« Signaler un problème » avec photos dans l'espace client."]}, {"quand": "2026-12-03T15:08", "titre": "Prestataires", "details": ["Fiches des prestataires et heures réalisées, validées par l'écurie.", "Espace prestataire pour noter ses heures.", "Un même compte peut être client et prestataire."]}, {"quand": "2026-12-12T10:58", "titre": "Cartes de cours et forfaits travail", "details": ["Types de cartes dans Tarifs (nombre de séances, prix) et vente à un client, avec ajout possible à sa prochaine facture.", "Le client utilise ses séances depuis l'onglet Cartes de son espace ou en s'inscrivant à un cours collectif ; le compteur est visible des deux côtés.", "Forfait travail : le client choisit la date et le travail souhaité, la séance s'affiche dans le planning.", "Les soins demandés par les clients s'affichent dans le planning.", "Inscriptions aux cours collectifs protégées : un client ne peut inscrire ou désinscrire que ses propres chevaux."]}, {"quand": "2026-12-12T12:39", "titre": "Soins dans le planning", "details": ["Les soins enregistrés s'affichent dans le planning, à leur date."]}, {"quand": "2026-12-12T13:43", "titre": "Chevaux de l'écurie", "details": ["Case « Chevaux de l'écurie : ne pas facturer » sur la fiche propriétaire : pas de facture, pas de recette dans la rentabilité, badge « Écurie »."]}, {"quand": "2026-12-12T14:01", "titre": "Cours des prestataires", "details": ["Fiche prestataire : « Donne des cours à l'écurie », montant par séance, TVA et adresse.", "Onglet « Mes cours » : le prestataire note les cours qu'il donne à l'écurie.", "L'écurie ajuste le montant d'une séance si besoin et crée la facture du prestataire."]}, {"quand": "2026-12-12T14:20", "titre": "Historique des mises à jour ; participation aux installations des prestataires, sans validation", "details": ["Nouvelle carte « Historique des mises à jour » dans Réglages : chaque mise à jour avec sa date, son heure et le détail des changements.", "Cours des prestataires : « Participation aux installations » remplace « Montant facturé par l'écurie ».", "Les cours notés par un prestataire sont acquis sans validation ; l'écurie peut seulement en refuser un, avec un motif visible par le prestataire."]}, {"quand": "2026-12-12T14:30", "titre": "Historique : seule la dernière mise à jour s'affiche dans Réglages, sous la version de l'application", "details": ["L'encart « Dernière mise à jour » est placé tout en bas des Réglages, sous « Version de l'application », sur la même largeur.", "Il ne montre que le détail de la dernière mise à jour ; le bouton « Voir les mises à jour plus anciennes » ouvre la page Historique des mises à jour."]}, {"quand": "2026-12-12T19:12", "titre": "Nouveau : calendrier annuel des vaccins des chevaux présents, imprimable", "details": ["Soins et santé › « Calendrier des vaccins » : tous les chevaux présents (pas ceux sortis), mois par mois, avec les vaccins faits (jour, produit) et les rappels à faire ou en retard.", "Navigation d'une année à l'autre ; un clic sur une case ouvre le soin.", "Bouton « Imprimer » : PDF A4 paysage avec le tableau complet, prêt à imprimer."]}, {"quand": "2026-12-13T11:51", "titre": "Soins prévus : un soin peut être enregistré à l'avance et validé quand il est fait", "details": ["Case « Prévu, pas encore fait » dans le formulaire de soin : le soin s'affiche comme une échéance (Soins et santé, planning, calendrier des vaccins) sans compter comme réalisé ni entrer au registre sanitaire.", "Bouton « Fait » sur une échéance prévue : le soin est validé à la date du jour et le rappel suivant est programmé."]}, {"quand": "2026-12-13T12:24", "titre": "Planning des vaccins à imprimer sur une page", "details": ["Le bouton Imprimer du calendrier des vaccins produit un planning d'une saison, de septembre à août, sur une seule feuille A4 paysage, comme le planning papier", "Pour chaque cheval : nom, vaccin et date ; pastille pleine si fait, vide si prévu, rouge si en retard", "Mois de vermifuge en en-tête orange avec le jour", "Boutons ‹ et › pour choisir la saison à imprimer"]}, {"quand": "2026-12-13T12:28", "titre": "Planning des vaccins plus élégant", "details": ["Planning imprimé redessiné : cartes arrondies par mois, bandeau aux couleurs de l'écurie, doré pour les mois de vermifuge", "Pour chaque cheval : nom, étiquette du vaccin (TG, TGR) et date, sans statut fait ou prévu"]}, {"quand": "2026-12-13T12:52", "titre": "Planning des vaccins : couleurs et vermifuge de l'écurie", "details": ["Le planning à imprimer garde toujours le vert et le doré, quelle que soit la palette de l'application", "Nouveau bouton « Vermifuge de l'écurie » dans le calendrier des vaccins : jour et mois du vermifuge collectif (par défaut novembre, février et mai, le 15)", "Les mois de vermifuge s'affichent en doré avec « Vermifuge le 15 »"]}, {"quand": "2026-12-13T12:53", "titre": "Planning des vaccins : TG et TGR en couleurs différentes", "details": ["Sur le planning à imprimer, les étiquettes TG sont en bleu et TGR en bordeaux, avec une légende en bas de page"]}, {"quand": "2026-12-13T17:15", "titre": "Hébergement : box de la partie haute et de la partie basse", "details": ["Les box sont séparés en deux cartes : partie haute et partie basse", "Bouton « Répartir haut / bas » pour cocher d'un coup les box de la partie haute", "La partie se règle aussi box par box, en cliquant sur son nom"]}, {"quand": "2026-12-13T17:25", "titre": "Nouveau menu Prestations", "details": ["Réservations, cours collectifs, cartes et forfaits sont regroupés dans un menu Prestations", "Le menu Clients garde les propriétaires, les pensionnaires, les selleries et l'espace client", "Hébergement : le bouton « Répartir haut / bas » est retiré ; la partie d'un box se règle en cliquant sur son nom"]}, {"quand": "2026-12-13T17:36", "titre": "Cavaliers extérieurs", "details": ["Nouvelle page Cavaliers extérieurs dans le menu Prestations : fiche avec coordonnées et nom de son cheval", "Inscription aux cours depuis sa fiche ou depuis le cours, réglée avec sa carte, à l'unité sur facture ou payée sur place", "Les cours à l'unité s'ajoutent à sa facture comme pour les propriétaires", "Dans un cours, l'écurie ne voit que les cartes du cavalier choisi"]}, {"quand": "2026-12-13T17:47", "titre": "Cavaliers extérieurs dans le menu Clients", "details": ["La page Cavaliers extérieurs passe du menu Prestations au menu Clients, après les pensionnaires"]}, {"quand": "2026-12-15T21:30", "titre": "Coordonnées : demande de modification par le client", "details": ["Nouvel onglet « Mes coordonnées » dans l'espace client : le client demande à changer son e-mail, son téléphone ou son adresse", "La demande apparaît dans « À traiter » et en tête de sa fiche : l'écurie la valide ou la refuse", "Le client voit si sa demande est en attente, validée ou refusée, et peut l'annuler", "Règles de sécurité : le client ne peut rien changer d'autre sur sa fiche (à republier dans la console Firebase)"]}, {"quand": "2026-12-15T21:37", "titre": "Aperçu de l'espace client : texte à jour", "details": ["Le bandeau de l'aperçu de l'espace client prévient que les actions faites dans l'aperçu sont réellement enregistrées pour le client"]}, {"quand": "2026-12-15T21:44", "titre": "Espace client : compte sans fiche", "details": ["Un client dont le compte n'est relié à aucune fiche (ou dont la fiche a été supprimée) voit un message clair et peut se déconnecter, au lieu d'un écran vide"]}, {"quand": "2026-12-15T21:50", "titre": "Accès : changer la fiche d'un compte client", "details": ["Réglages, Personnes autorisées : bouton « Changer de fiche » pour relier un compte client à une autre fiche", "Mention « Fiche introuvable » quand la fiche d'un compte client a été supprimée"]}, {"quand": "2026-12-15T21:58", "titre": "Espace client : onglet Caméras masqué", "details": ["L'onglet Caméras n'apparaît plus dans l'espace client tant qu'aucune caméra n'est ouverte à ce client"]}, {"quand": "2026-12-15T22:22", "titre": "Espace client : dispositions au choix et photos des chevaux", "details": ["Le client choisit la disposition de son écran dans Plus, Affichage : mes chevaux et barre d'onglets (par défaut), barre d'onglets, grandes tuiles, fil du jour, mes chevaux en premier, ou onglets en haut", "Nouvel accueil : prochain rendez-vous, raccourcis, à savoir", "Le client peut ajouter la photo de chacun de ses chevaux depuis sa carte", "Barre d'onglets fixe en bas de l'écran du téléphone", "Règles de sécurité à republier dans la console Firebase"]}];
 
 // ================= Cartes de séances de cours et forfaits travail =================
 // Un type de carte (Tarifs) fixe le nombre de séances et le prix. Une carte vendue à un client (collection « cartes »)
@@ -4340,6 +4429,143 @@ A.refuserCoord = d => {
     await sauver('proprietaires', Object.assign({ id: p.id }, o)); toast('Demande refusée.');
   });
 };
+
+
+// ================= Espace client : dispositions au choix =================
+// Le client choisit sa disposition dans « Affichage » (rangé dans Plus) ; le choix est noté sur sa fiche (champ disposition).
+// Les pages restent celles de l'espace client (reserver, cours, soins, factures…) ; s'y ajoutent accueil, plus et affichage.
+// Photo d'un cheval : le client la prend ou la choisit ; elle va dans « photos » (clientId, chevalId) et son id dans photosChevaux de sa fiche.
+const DISPOSITIONS = {
+  mixte: ['Mes chevaux et barre d\'onglets', 'Conseillé. Vos chevaux en photo à l\'accueil, et cinq onglets toujours visibles en bas de l\'écran.'],
+  onglets: ['Barre d\'onglets', 'Cinq onglets toujours visibles en bas de l\'écran ; l\'accueil montre votre prochain rendez-vous et deux gros boutons.'],
+  tuiles: ['Grandes tuiles', 'Un accueil en grandes cases : on touche une case pour ouvrir la page, et « Accueil » pour revenir.'],
+  fil: ['Fil du jour', 'Tout ce qui arrive aujourd\'hui, demain et cette semaine dans une seule liste, avec un bouton « Nouveau ».'],
+  chevaux: ['Mes chevaux en premier', 'Vos chevaux en grandes cartes avec photo, puis les raccourcis.'],
+  haut: ['Onglets en haut', 'L\'ancienne présentation : tous les onglets en haut de la page.']
+};
+const dispoClient = p => DISPOSITIONS[p && p.disposition] ? p.disposition : 'mixte';
+const ICC = {
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  soin: '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>', fact: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  carte: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>', cours: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="9" r="2.5"/><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5M14 20c0-2.5 1.5-4 3.5-4S21 17.5 21 20"/>',
+  alerte: '<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', chev: '<path d="M9 6l6 6-6 6"/>', retour: '<path d="M15 6l-6 6 6 6"/>',
+  fer: '<path d="M6 20v-8a6 6 0 0 1 12 0v8"/><path d="M4 20h4M16 20h4"/>', reglage: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  appli: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>', heure: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', sortie: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>', camera: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/>'
+};
+const icc = (k, s) => `<svg width="${s || 24}" height="${s || 24}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICC[k] || ''}</svg>`;
+const NAV_CLIENT = {
+  mixte: [['accueil', 'Accueil', 'home'], ['reserver', 'Planning', 'cal'], ['soins', 'Chevaux', 'soin'], ['factures', 'Factures', 'fact'], ['plus', 'Plus', 'more']],
+  chevaux: [['accueil', 'Chevaux', 'soin'], ['reserver', 'Planning', 'cal'], ['cours', 'Cours', 'cours'], ['factures', 'Factures', 'fact'], ['plus', 'Profil', 'user']]
+};
+NAV_CLIENT.onglets = NAV_CLIENT.mixte; NAV_CLIENT.fil = NAV_CLIENT.mixte;
+const TITRES_CLIENT = { accueil: 'Accueil', reserver: 'Réserver', cours: 'Cours collectifs', soins: 'Mes chevaux', factures: 'Factures', cartes: 'Cartes et forfaits', heures: 'Mes heures', mescours: 'Mes cours', signaler: 'Signaler un problème', cameras: 'Caméras', coord: 'Mes coordonnées', appli: 'Application', plus: 'Plus', affichage: 'Affichage' };
+A.pageClient = d => { ui.ongletClient = d.v; planRender(); const m = document.querySelector('main#vue'); if (m) m.scrollTop = 0; window.scrollTo(0, 0); };
+const lienPage = (v, contenu, cl, aria) => `<button type="button" class="${cl}" data-a="pageClient" data-v="${v}"${aria ? ` aria-label="${esc(aria)}"` : ''}>${contenu}</button>`;
+
+// ---- Ce qui arrive : réservations, cours, soins à faire, demandes acceptées
+function evenementsClient(p, chx) {
+  const ids = new Set(chx.map(c => c.id)), a = auj(), l = [];
+  S.reservations.filter(r => ids.has(r.chevalId) && r.date >= a).forEach(r => l.push({ date: r.date, h: r.debut, titre: (installation(r.installationId) || { nom: 'Réservation' }).nom + ' réservé', sous: `${r.debut} – ${r.fin} · ${nomCheval(r.chevalId)}`, ic: 'cal', page: 'reserver' }));
+  S.cours.filter(k => k.date >= a && (k.inscrits || []).some(i => ids.has(i.chevalId))).forEach(k => l.push({ date: k.date, h: k.debut, titre: k.titre, sous: `${k.debut} · ${(installation(k.installationId) || {}).nom || 'cours collectif'} · ${(k.inscrits || []).filter(i => ids.has(i.chevalId)).map(i => nomCheval(i.chevalId)).join(', ')}`, ic: 'cours', page: 'cours', badge: 'Inscrit' }));
+  echeances().filter(e => ids.has(e.cheval.id) && e.date >= a && e.jours <= 60).forEach(e => l.push({ date: e.date, h: '', titre: `${TYPES_SOIN[e.type] || 'Soin'} · ${e.cheval.nom}`, sous: e.prevu ? 'Prévu par l\'écurie' : 'À refaire', ic: e.type === 'marechal' ? 'fer' : 'soin', page: 'soins', badge: 'Prévu' }));
+  S.demandes.filter(x => ids.has(x.chevalId) && x.statut === 'acceptee' && x.dateSouhaitee && x.dateSouhaitee >= a).forEach(x => l.push({ date: x.dateSouhaitee, h: '', titre: `${TYPES_SOIN[x.type] || 'Soin'} · ${nomCheval(x.chevalId)}`, sous: 'Demande acceptée', ic: 'soin', page: 'soins', badge: 'Accepté' }));
+  return tri(l, x => x.date + (x.h || '99'));
+}
+const quandTexte = d => { const j = ecart(auj(), d); return j === 0 ? "Aujourd'hui" : j === 1 ? 'Demain' : `${JOURS[dt(d).getDay()]} ${fDate(d).slice(0, 5)}`; };
+function blocProchain(ev) {
+  const x = ev[0];
+  if (!x) return `<section class="carte ec-prochain"><span class="ec-surtitre">Prochain rendez-vous</span><p class="doux" style="margin:6px 0 0">Rien de prévu pour le moment.</p></section>`;
+  return `<button type="button" class="carte ec-prochain" data-a="pageClient" data-v="${x.page}"><span class="ec-ligne-haut"><span class="ec-surtitre">Prochain rendez-vous</span>${pill(quandTexte(x.date), 'ok')}</span><span class="ec-gros">${esc(x.titre)}</span><span class="doux">${esc(x.sous)}</span></button>`;
+}
+const ligneEv = x => `<button type="button" class="ec-ev" data-a="pageClient" data-v="${x.page}"><span class="ec-ic">${icc(x.ic, 20)}</span><span class="ec-ev-t"><b>${esc(x.titre)}</b><span class="doux petit">${esc(x.sous)}</span></span>${x.badge ? pill(x.badge, x.badge === 'Inscrit' ? 'ok' : 'warn') : ''}</button>`;
+function blocASavoir(p, chx, ev) {
+  const l = [], fa = S.factures.filter(f => f.proprietaireId === p.id).map(f => ({ f, t: totaux(f) })), du = somme(fa, x => x.t.reste);
+  if (du > 0.005) l.push(`<button type="button" class="ec-ev" data-a="pageClient" data-v="factures"><span class="ec-ic">${icc('fact', 20)}</span><span class="ec-ev-t"><b>Reste à régler</b><span class="doux petit">${eur(du)}</span></span>${pill('À régler', 'warn')}</button>`);
+  else if (fa.length) { const d = tri(fa, x => x.f.numero).reverse()[0]; l.push(`<button type="button" class="ec-ev" data-a="pageClient" data-v="factures"><span class="ec-ic">${icc('fact', 20)}</span><span class="ec-ev-t"><b>Facture ${esc(d.f.numero)}</b><span class="doux petit">Tout est réglé</span></span>${pill('Réglée', 'ok')}</button>`); }
+  cartesDuClient(p.id).filter(carteActive).slice(0, 1).forEach(k => l.push(`<button type="button" class="ec-ev" data-a="pageClient" data-v="cartes"><span class="ec-ic">${icc('carte', 20)}</span><span class="ec-ev-t"><b>${esc(k.nom)}</b><span class="doux petit">${resteCarte(k)} séance${resteCarte(k) > 1 ? 's' : ''} restante${resteCarte(k) > 1 ? 's' : ''}</span></span></button>`));
+  ev.slice(1, 3).forEach(x => l.push(ligneEv(x)));
+  return l.length ? `<section class="carte ec-liste"><h2>À savoir</h2>${l.join('')}</section>` : '';
+}
+
+// ---- Cartes des chevaux, avec photo
+const photoCheval = (p, c) => (p.photosChevaux || {})[c.id] || '';
+function carteCheval(p, c) {
+  const pid = photoCheval(p, c); if (pid && !PHOTOS[pid]) demanderPhoto(pid);
+  const lieuTxt = [logement(c.logementId) ? logement(c.logementId).nom : '', dehors(c) ? dehors(c).nom : ''].filter(Boolean).join(' · ');
+  const e = echeances().filter(x => x.cheval.id === c.id)[0];
+  return `<article class="ec-cheval"><div class="ec-photo">${pid ? `<img data-photo="${esc(pid)}" src="${PHOTOS[pid] || PIXEL}" alt="Photo de ${esc(c.nom)}">` : `<span class="ec-initiale" aria-hidden="true">${esc((c.nom || '?').charAt(0))}</span>`}
+    <label class="ec-photo-btn">${icc('photo', 18)}<span>${pid ? 'Changer la photo' : 'Ajouter une photo'}</span><input type="file" accept="image/*" data-photo-cheval="${esc(c.id)}" class="ec-cache"></label></div>
+    <div class="ec-cheval-c"><b class="ec-nom">${esc(c.nom)}</b>${lieuTxt ? `<span class="doux petit">${esc(lieuTxt)}</span>` : ''}<span class="ec-badges">${e ? pill(`${TYPES_SOIN[e.type]} ${e.jours < 0 ? 'en retard' : 'le ' + fDate(e.date).slice(0, 5)}`, e.jours < 0 ? 'crit' : e.jours <= 30 ? 'warn' : 'ok') : pill('Soins à jour', 'ok')}</span></div></article>`;
+}
+const carrouselChevaux = (p, chx) => chx.length ? `<div class="ec-carrousel">${chx.map(c => carteCheval(p, c)).join('')}</div>` : '<section class="carte"><p class="vide">Aucun cheval en pension à votre nom.</p></section>';
+const raccourcis = l => `<div class="ec-raccourcis">${l.map(([v, t, i]) => lienPage(v, `<span class="ec-rond">${icc(i, 24)}</span>${t}`, 'ec-raccourci')).join('')}</div>`;
+document.addEventListener('change', async e => {
+  const inp = e.target.closest && e.target.closest('input[data-photo-cheval]'); if (!inp || !inp.files || !inp.files[0]) return;
+  const p = proprio(ui.client), cid = inp.dataset.photoCheval; if (!p) return;
+  await action(async () => {
+    toast('Envoi de la photo…');
+    const d = await reduirePhoto(inp.files[0]);
+    const id = await sauver('photos', { d, le: auj(), clientId: p.id, chevalId: cid, genre: 'cheval' }); PHOTOS[id] = d;
+    const o = Object.assign({}, p); o.photosChevaux = Object.assign({}, p.photosChevaux || {}, { [cid]: id });
+    await sauver('proprietaires', o); toast('Photo enregistrée.');
+  });
+});
+
+// ---- Pages ajoutées
+function accueilClient(p, chx, dispo) {
+  const ev = evenementsClient(p, chx), cl = `data-client="${esc(p.id)}"`;
+  if (dispo === 'tuiles') {
+    const fa = S.factures.filter(f => f.proprietaireId === p.id).map(f => totaux(f).reste), du = somme(fa, x => x), k = cartesDuClient(p.id).filter(carteActive)[0];
+    const tuile = (v, t, s, i, fort) => lienPage(v, `<span class="ec-rond">${icc(i, 24)}</span><span><b>${t}</b><span class="petit">${esc(s)}</span></span>`, 'ec-tuile' + (fort ? ' fort' : ''));
+    return blocProchain(ev) + `<div class="ec-tuiles">${tuile('reserver', 'Réserver', 'Manège, carrière', 'cal', true)}${tuile('cours', 'Cours', 'Cours collectifs', 'cours')}${tuile('soins', 'Mes chevaux', 'Soins et vaccins', 'soin')}${tuile('factures', 'Factures', du > 0.005 ? 'Reste ' + eur0(du) : 'Tout est réglé', 'fact')}${tuile('cartes', 'Cartes', k ? `${resteCarte(k)} séance${resteCarte(k) > 1 ? 's' : ''} restante${resteCarte(k) > 1 ? 's' : ''}` : 'Cours et forfaits', 'carte')}${tuile('signaler', 'Signaler', 'Un problème, une photo', 'alerte')}</div>` +
+      `<div class="ec-liens">${lienPage('coord', icc('user', 18) + 'Mes coordonnées', 'lien')}${lienPage('affichage', icc('reglage', 18) + 'Affichage', 'lien')}${lienPage('plus', icc('more', 18) + 'Plus', 'lien')}</div>`;
+  }
+  if (dispo === 'fil') {
+    const g = [["Aujourd'hui", x => ecart(auj(), x.date) === 0], ['Demain', x => ecart(auj(), x.date) === 1], ['Cette semaine', x => ecart(auj(), x.date) >= 2 && ecart(auj(), x.date) <= 7], ['Plus tard', x => ecart(auj(), x.date) > 7]];
+    const blocs = g.map(([t, f]) => { const l = ev.filter(f); return l.length ? `<h3 class="ec-groupe">${t}</h3><section class="carte ec-liste">${l.slice(0, 6).map(ligneEv).join('')}</section>` : ''; }).join('');
+    return (blocs || '<section class="carte"><p class="vide">Rien de prévu pour le moment. Touchez « Nouveau » pour réserver ou vous inscrire à un cours.</p></section>') +
+      `<button type="button" class="ec-fab" data-a="nouveauClient" ${cl}>${icc('plus', 22)}Nouveau</button>`;
+  }
+  const btns = `<div class="ec-deux">${lienPage('reserver', icc('cal', 20) + 'Réserver', 'btn primaire ec-grand')}<button type="button" class="btn ec-grand" data-a="formDemande" ${cl}>${icc('soin', 20)}Demander un soin</button></div>`;
+  if (dispo === 'onglets') return blocProchain(ev) + btns + blocASavoir(p, chx, ev);
+  const rac = raccourcis([['reserver', 'Réserver', 'cal'], ['cours', 'Cours', 'cours'], ['soins', 'Soins', 'soin'], ['signaler', 'Signaler', 'alerte']]);
+  if (dispo === 'chevaux') return carrouselChevaux(p, chx) + rac + blocProchain(ev);
+  return carrouselChevaux(p, chx) + rac + blocProchain(ev) + blocASavoir(p, chx, ev);
+}
+A.nouveauClient = d => {
+  const ch = l => l.map(([v, t, i, a]) => `<button type="button" class="ec-ev" ${a ? `data-a="${a}" data-client="${esc(d.client)}"` : `data-a="pageClient" data-v="${v}"`}><span class="ec-ic">${icc(i, 20)}</span><span class="ec-ev-t"><b>${t}</b></span>${icc('chev', 18)}</button>`).join('');
+  ouvrirForm({ titre: 'Nouveau', sansOk: true, html: `<div class="ec-liste">${ch([['reserver', 'Réserver le manège ou la carrière', 'cal'], ['cours', "M'inscrire à un cours", 'cours'], ['', 'Demander un soin', 'soin', 'formDemande'], ['signaler', 'Signaler un problème', 'alerte']])}</div>` });
+};
+document.addEventListener('click', e => { if (formCourant && e.target.closest('#formM [data-a="pageClient"]')) fermerForm(); }, true);
+function plusClient(p, pidH, dispo) {
+  const l = [['cartes', 'Cartes et forfaits', 'carte'], ['cours', 'Cours collectifs', 'cours'], ['signaler', 'Signaler un problème', 'alerte']]
+    .concat(pidH ? [['heures', 'Mes heures', 'heure']] : []).concat(pidH && reglagesCours(presta(pidH)).cours ? [['mescours', 'Mes cours', 'cours']] : [])
+    .concat(camerasVisibles(p.id).length ? [['cameras', 'Caméras', 'camera']] : []).concat([['coord', 'Mes coordonnées', 'user'], ['affichage', 'Affichage', 'reglage'], ['appli', 'Application sur mon téléphone', 'appli']]);
+  return `<section class="carte ec-liste">${l.map(([v, t, i]) => lienPage(v, `<span class="ec-ic">${icc(i, 20)}</span><span class="ec-ev-t"><b>${t}</b></span>${icc('chev', 18)}`, 'ec-ev')).join('')}</section>` +
+    (CLIENT() ? `<section class="carte ec-liste"><button type="button" class="ec-ev" data-a="deconnexionClient"><span class="ec-ic">${icc('sortie', 20)}</span><span class="ec-ev-t"><b>Se déconnecter</b></span></button></section>` : '');
+}
+function affichageClient(p) {
+  const d = dispoClient(p);
+  return `<section class="carte"><h2>Disposition de l'écran</h2><p class="doux petit">Choisissez la présentation qui vous convient. Vous pourrez en changer à tout moment.</p>
+    <div class="ec-dispos">${Object.keys(DISPOSITIONS).map(k => `<button type="button" class="ec-dispo${k === d ? ' choisie' : ''}" data-a="choisirDispo" data-v="${k}" aria-pressed="${k === d}"><span class="ec-mini ec-mini-${k}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span><b>${DISPOSITIONS[k][0]}</b><span class="doux petit">${DISPOSITIONS[k][1]}</span></span>${k === d ? pill('Choisie', 'ok') : ''}</button>`).join('')}</div></section>`;
+}
+A.choisirDispo = d => action(async () => {
+  const p = proprio(ui.client); if (!p || !DISPOSITIONS[d.v]) return;
+  await sauver('proprietaires', Object.assign({}, p, { disposition: d.v })); ui.ongletClient = 'accueil'; planRender(); toast(`Disposition « ${DISPOSITIONS[d.v][0]} » choisie.`);
+});
+
+// ---- Coque : en-tête, page, barre d'onglets
+function coqueClient(p, chx, o, corps, pidH, boutonsGestion) {
+  const dispo = dispoClient(p), nav = NAV_CLIENT[dispo], ec = C().ecurie || {};
+  const titre = o === 'accueil' ? (dispo === 'chevaux' ? 'Mes chevaux' : dispo === 'fil' ? 'Mon planning' : 'Bonjour ' + esc(String(p.nom || '').split(' ').pop())) : TITRES_CLIENT[o] || '';
+  const surtitre = o === 'accueil' ? new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : esc(ec.nom || '');
+  const retour = !nav && o !== 'accueil' ? lienPage('accueil', icc('retour', 20) + 'Accueil', 'ec-retour') : '';
+  const enTete = `${boutonsGestion}<header class="ec-entete">${retour}<div class="ec-titres"><span class="doux petit ec-sur">${surtitre}</span><h1>${titre}</h1></div>${CLIENT() ? btnInstall('mini') : ''}${logoURL() ? `<img class="ec-logo" src="${logoURL()}" alt="${esc(ec.nom || '')}">` : ''}</header>`;
+  const barre = nav ? `<nav class="ec-barre" aria-label="Navigation de l'espace client">${nav.map(([v, t, i]) => `<button type="button" data-a="pageClient" data-v="${v}"${(o === v || (v === 'plus' && ['plus', 'cartes', 'signaler', 'coord', 'affichage', 'appli', 'heures', 'mescours', 'cameras'].includes(o) && !nav.some(n => n[0] === o))) ? ' aria-current="page"' : ''}><span class="ec-pastille">${icc(i, 24)}</span>${t}</button>`).join('')}</nav>` : '';
+  return `<div class="ec ec-d-${dispo}${nav ? ' ec-avec-barre' : ''}">${enTete}<div class="ec-corps">${corps}</div>${barre}</div>`;
+}
 
 // ================= Soins et santé =================
 VUES.soins = ['Soins et santé', function () {
