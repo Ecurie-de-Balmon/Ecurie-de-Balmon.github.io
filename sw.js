@@ -1,5 +1,5 @@
 // Garde l'application sur l'appareil pour qu'elle s'ouvre sans connexion, et télécharge une nouvelle version quand la page le demande.
-const CACHE = 'balmon-app-1', FICHIERS = ["./", "index.html", "config.js", "firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js", "manifest.webmanifest", "icone-192.png", "icone-512.png"];
+const CACHE = 'balmon-app-1', FICHIERS = ["./", "index.html", "config.js", "firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js", "manifest.webmanifest", "icone-192-v2.png", "icone-512-v2.png"];
 const frais = u => fetch(new Request(u, { cache: 'reload' }));
 const CHEMINS = FICHIERS.map(f => new URL(f, self.registration.scope).pathname);
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.all(FICHIERS.map(u => frais(u).then(r => { if (!r.ok) throw new Error(u); return c.put(u, r); }))))); });
